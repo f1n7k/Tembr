@@ -45,7 +45,8 @@ struct FlowView: View {
         ZStack {
             ResonanceWave(colors: [t.accent2, t.accent],
                           level: player.isPlaying ? 0.9 : 0.55,
-                          isActive: isActive)
+                          isActive: isActive,
+                          live: player.isPlaying)
                 .frame(height: 190)
 
             VStack(spacing: 6) {

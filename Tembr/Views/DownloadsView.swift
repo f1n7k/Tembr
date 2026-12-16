@@ -8,7 +8,7 @@ struct DownloadAllButton: View {
 
     var body: some View {
         let t = themes.current
-        let remote = tracks.filter { $0.source != .local }
+        let remote = tracks.filter { $0.source.canDownload }
         let busy = remote.contains(where: { downloads.isDownloading($0) })
         let done = !remote.isEmpty && remote.allSatisfy { downloads.isDownloaded($0) }
         Button { downloads.download(remote) } label: {

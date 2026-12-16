@@ -29,6 +29,8 @@ struct SettingsView: View {
             }
             .listRowBackground(t.surface)
 
+            SoundAndBackupSections()
+
             Section {
                 Toggle("Скачивать лайки автоматически", isOn: $autoDownload)
                     .foregroundStyle(t.textPrimary)
@@ -72,7 +74,7 @@ struct SettingsView: View {
                 HStack {
                     Text("Версия").foregroundStyle(t.textPrimary)
                     Spacer()
-                    Text("0.3").foregroundStyle(t.textSecondary)
+                    Text("0.4").foregroundStyle(t.textSecondary)
                 }
             } header: {
                 Text("О приложении").foregroundStyle(t.textSecondary)

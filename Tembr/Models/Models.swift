@@ -1,7 +1,7 @@
 import Foundation
 
 enum MusicSource: String, Codable, CaseIterable, Hashable {
-    case audius, jamendo, soundcloud, archive, local
+    case audius, jamendo, soundcloud, archive, openverse, itunes, local
 
     var title: String {
         switch self {
@@ -9,11 +9,17 @@ enum MusicSource: String, Codable, CaseIterable, Hashable {
         case .jamendo: return "Jamendo"
         case .soundcloud: return "SoundCloud"
         case .archive: return "Internet Archive"
+        case .openverse: return "Openverse"
+        case .itunes: return "Apple, 30 сек"
         case .local: return "Мой файл"
         }
     }
 
-    static let remote: [MusicSource] = [.audius, .jamendo, .soundcloud, .archive]
+    static let remote: [MusicSource] = [.audius, .jamendo, .soundcloud, .archive, .openverse, .itunes]
+
+    var isEnabled: Bool { !UserDefaults.standard.bool(forKey: "api.off." + rawValue) }
+    static var enabled: [MusicSource] { remote.filter { $0.isEnabled } }
+    var canDownload: Bool { self != .local && self != .itunes }
 }
 
 enum FileLocations {

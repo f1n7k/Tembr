@@ -16,7 +16,9 @@ final class PlayerManager: ObservableObject {
     @Published var shuffle = false { didSet { if shuffle { shuffleUpcoming() } } }
     @Published var errorText: String?
 
-    private let player = AVPlayer()
+    private var player = AVPlayer()
+    private var outgoing: AVPlayer?
+    private var fadeTimer: Timer?
     private var timeObserver: Any?
     private var endObserver: NSObjectProtocol?
     private var artworkImage: UIImage?
@@ -26,16 +28,60 @@ final class PlayerManager: ObservableObject {
     init() {
         try? AVAudioSession.sharedInstance().setCategory(.playback, mode: .default)
         try? AVAudioSession.sharedInstance().setActive(true)
+        observe()
+        setupRemoteCommands()
+    }
+
+    private func observe() {
         let interval = CMTime(seconds: 0.5, preferredTimescale: 600)
         timeObserver = player.addPeriodicTimeObserver(forInterval: interval, queue: .main) { [weak self] time in
             self?.tick(time)
         }
-        setupRemoteCommands()
+    }
+
+    // MARK: Кроссфейд
+
+    private func startCrossfade() {
+        let fade = UserDefaults.standard.double(forKey: "crossfade")
+        guard fade > 0, outgoing == nil, !isLoading, isPlaying, repeatMode != .one,
+              duration > fade * 2, duration - currentTime <= fade else { return }
+        let nextIndex = index + 1 < queue.count ? index + 1 : (repeatMode == .all ? 0 : -1)
+        guard nextIndex >= 0 else { return }
+        if let o = endObserver { NotificationCenter.default.removeObserver(o) }
+        endObserver = nil
+        if let o = timeObserver { player.removeTimeObserver(o) }
+        outgoing = player
+        player = AVPlayer()
+        observe()
+        index = nextIndex
+        load()
+    }
+
+    private func ramp() {
+        let fade = max(UserDefaults.standard.double(forKey: "crossfade"), 1)
+        player.volume = 0
+        fadeTimer?.invalidate()
+        fadeTimer = Timer.scheduledTimer(withTimeInterval: 0.1, repeats: true) { [weak self] _ in
+            guard let self = self else { return }
+            let v = min(self.player.volume + Float(0.1 / fade), 1)
+            self.player.volume = v
+            self.outgoing?.volume = 1 - v
+            if v >= 1 { self.finishFade() }
+        }
+    }
+
+    private func finishFade() {
+        fadeTimer?.invalidate()
+        fadeTimer = nil
+        outgoing?.pause()
+        outgoing = nil
+        player.volume = 1
     }
 
     // MARK: Управление
 
     func play(_ tracks: [Track], startAt: Int = 0) {
+        finishFade()
         guard !tracks.isEmpty else { return }
         queue = tracks
         index = min(max(startAt, 0), tracks.count - 1)
@@ -56,12 +102,14 @@ final class PlayerManager: ObservableObject {
     }
 
     func pause() {
+        finishFade()
         player.pause()
         isPlaying = false
         updateNowPlaying()
     }
 
     func next() {
+        finishFade()
         guard !queue.isEmpty else { return }
         if index + 1 < queue.count {
             index += 1
@@ -76,6 +124,7 @@ final class PlayerManager: ObservableObject {
     }
 
     func previous() {
+        finishFade()
         if currentTime > 3 { seek(to: 0); return }
         if index > 0 {
             index -= 1
@@ -100,6 +149,7 @@ final class PlayerManager: ObservableObject {
     }
 
     func stop() {
+        finishFade()
         player.pause()
         player.replaceCurrentItem(with: nil)
         queue = []
@@ -124,12 +174,14 @@ final class PlayerManager: ObservableObject {
     }
 
     func jump(to i: Int) {
+        finishFade()
         guard queue.indices.contains(i) else { return }
         index = i
         load()
     }
 
     func removeFromQueue(at offsets: IndexSet) {
+        finishFade()
         let removingCurrent = offsets.contains(index)
         let before = offsets.filter { $0 < index }.count
         queue.remove(atOffsets: offsets)
@@ -174,6 +226,7 @@ final class PlayerManager: ObservableObject {
                 self.startItem(url)
             } catch {
                 guard let self = self, self.current?.id == track.id else { return }
+                self.finishFade()
                 self.errorText = "Не получилось включить «\(track.title)»: \(error.localizedDescription)"
                 self.isLoading = false
                 self.isPlaying = false
@@ -189,7 +242,9 @@ final class PlayerManager: ObservableObject {
         ) { [weak self] _ in
             self?.trackEnded()
         }
+        AudioFX.attach(to: item)
         player.replaceCurrentItem(with: item)
+        if outgoing != nil { ramp() }
         player.play()
         isPlaying = true
         isLoading = false
@@ -215,6 +270,7 @@ final class PlayerManager: ObservableObject {
             let playing = player.timeControlStatus != .paused
             if playing != isPlaying && !isLoading { isPlaying = playing }
             if isLoading && player.timeControlStatus == .playing { isLoading = false }
+            startCrossfade()
         }
     }
 

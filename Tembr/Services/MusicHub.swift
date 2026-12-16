@@ -19,7 +19,7 @@ enum MusicHub {
     static func search(_ query: String) async -> SearchOutput {
         var parts: [MusicSource: Part] = [:]
         await withTaskGroup(of: Part.self) { group in
-            for s in MusicSource.remote {
+            for s in MusicSource.enabled {
                 group.addTask { await searchOne(s, query) }
             }
             for await p in group { parts[p.source] = p }
@@ -27,7 +27,7 @@ enum MusicHub {
 
         var out = SearchOutput()
         var lists: [[Track]] = []
-        for s in MusicSource.remote {
+        for s in MusicSource.enabled {
             guard let p = parts[s] else { continue }
             lists.append(p.tracks)
             out.artists += p.artists
@@ -68,6 +68,8 @@ enum MusicHub {
         case .jamendo: return try await JamendoAPI.searchTracks(q)
         case .soundcloud: return try await SoundCloudAPI.searchTracks(q)
         case .archive: return try await ArchiveAPI.searchTracks(q)
+        case .openverse: return try await OpenAPI.openverse(q)
+        case .itunes: return try await OpenAPI.itunes(q)
         case .local: return []
         }
     }
@@ -77,7 +79,7 @@ enum MusicHub {
         case .audius: return try await AudiusAPI.searchArtists(q)
         case .jamendo: return try await JamendoAPI.searchArtists(q)
         case .soundcloud: return try await SoundCloudAPI.searchArtists(q)
-        case .archive, .local: return []
+        case .archive, .openverse, .itunes, .local: return []
         }
     }
 
@@ -89,7 +91,7 @@ enum MusicHub {
         case .jamendo: return try await JamendoAPI.artistTracks(a.sourceID)
         case .soundcloud: return try await SoundCloudAPI.artistTracks(a.sourceID)
         case .archive: return try await ArchiveAPI.searchTracks(a.sourceID, creator: true)
-        case .local: return []
+        case .openverse, .itunes, .local: return []
         }
     }
 
@@ -100,7 +102,7 @@ enum MusicHub {
         do { all = try await artistTracks(a) } catch { failure = "\(a.source.title): \(error.localizedDescription)" }
         var sources: [MusicSource] = [a.source]
         let name = a.name.lowercased()
-        for s in MusicSource.remote where s != a.source && s != .archive {
+        for s in MusicSource.enabled where s != a.source && s != .archive {
             guard let found = try? await artists(s, a.name),
                   let match = found.first(where: { $0.name.lowercased() == name }),
                   let extra = try? await artistTracks(match), !extra.isEmpty else { continue }

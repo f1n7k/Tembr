@@ -74,7 +74,8 @@ struct PlayerView: View {
             t.background.ignoresSafeArea()
             ResonanceWave(colors: [t.accent2, t.accent],
                           level: player.isPlaying ? 0.85 : 0.25,
-                          isActive: true)
+                          isActive: true,
+                          live: player.isPlaying)
                 .frame(height: 280)
                 .opacity(0.35)
                 .frame(maxHeight: .infinity, alignment: .bottom)

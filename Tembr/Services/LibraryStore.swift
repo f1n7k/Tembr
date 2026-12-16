@@ -162,3 +162,28 @@ final class LibraryStore: ObservableObject {
         }
     }
 }
+
+// MARK: Резервная копия
+
+extension LibraryStore {
+    var backupURL: URL { fileURL }
+
+    /// Добавляет данные из копии к текущим, ничего не удаляя. Свои файлы в копию не входят.
+    func importBackup(_ url: URL) -> String {
+        let access = url.startAccessingSecurityScopedResource()
+        defer { if access { url.stopAccessingSecurityScopedResource() } }
+        guard let data = try? Data(contentsOf: url),
+              let s = try? JSONDecoder().decode(Snapshot.self, from: data) else {
+            return "Не получилось прочитать файл"
+        }
+        liked += s.liked.filter { n in n.source != .local && !liked.contains(where: { $0.id == n.id }) }
+        disliked += s.disliked.filter { !disliked.contains($0) }
+        for var p in s.playlists where !playlists.contains(where: { $0.id == p.id }) {
+            p.tracks.removeAll(where: { $0.source == .local })
+            playlists.append(p)
+        }
+        favoriteArtists += s.favoriteArtists.filter { n in !favoriteArtists.contains(where: { $0.id == n.id }) }
+        lyrics.merge(s.lyrics) { old, _ in old }
+        return "Импортировано"
+    }
+}

@@ -127,7 +127,7 @@ struct TrackRow: View {
                     Label(liked ? "Убрать из «Мне нравится»" : "Мне нравится",
                           systemImage: liked ? "heart.slash" : "heart")
                 }
-                if track.source != .local {
+                if track.source.canDownload {
                     if downloads.isDownloaded(track) || downloads.isDownloading(track) {
                         Button(role: .destructive) { downloads.delete([track]) } label: {
                             Label("Удалить из скачанного", systemImage: "trash")

@@ -66,7 +66,7 @@ final class DownloadManager: ObservableObject {
 
     func download(_ list: [Track]) {
         lastError = nil
-        for t in list where t.source != .local && !isDownloaded(t) && !active.contains(t.id) {
+        for t in list where t.source.canDownload && !isDownloaded(t) && !active.contains(t.id) {
             excluded.remove(t.id)
             active.insert(t.id)
             pending.append(t)

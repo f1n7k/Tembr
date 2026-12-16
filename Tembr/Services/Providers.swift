@@ -244,3 +244,49 @@ enum ArchiveAPI {
         return url
     }
 }
+
+// MARK: - Openverse и Apple (отрывки)
+
+enum OpenAPI {
+    private static func list(_ base: String, _ q: [String: String]) async throws -> [[String: Any]] {
+        var c = URLComponents(string: base)
+        c?.queryItems = q.map { URLQueryItem(name: $0.key, value: $0.value) }
+        guard let u = c?.url,
+              let root = try await HTTP.json(u) as? [String: Any] else { throw ProviderError.badData }
+        return root.a("results")
+    }
+
+    static func openverse(_ q: String) async throws -> [Track] {
+        let items = try await list("https://api.openverse.org/v1/audio/", ["q": q, "page_size": "20"])
+        return items.compactMap { d -> Track? in
+            guard let id = d.s("id"), let title = d.s("title"),
+                  let url = d.s("url").flatMap({ URL(string: $0) }) else { return nil }
+            return Track(
+                id: "openverse:\(id)", source: .openverse, sourceID: id,
+                title: title, artist: d.s("creator") ?? "Неизвестный автор",
+                artistID: nil, album: nil,
+                artworkURL: d.s("thumbnail").flatMap { URL(string: $0) },
+                streamURL: url, duration: (d.d("duration") ?? 0) / 1000.0,
+                genre: GenreMapper.map((d["genres"] as? [String])?.first)
+            )
+        }
+    }
+
+    static func itunes(_ q: String) async throws -> [Track] {
+        let items = try await list("https://itunes.apple.com/search",
+                                   ["term": q, "media": "music", "entity": "song", "limit": "20", "country": "RU"])
+        return items.compactMap { d -> Track? in
+            guard let name = d.s("trackName"), let preview = d.s("previewUrl"),
+                  let url = URL(string: preview) else { return nil }
+            let id = d.s("trackId") ?? preview
+            return Track(
+                id: "itunes:\(id)", source: .itunes, sourceID: id,
+                title: name, artist: d.s("artistName") ?? "Неизвестный автор",
+                artistID: nil, album: d.s("collectionName"),
+                artworkURL: d.s("artworkUrl100").flatMap { URL(string: $0.replacingOccurrences(of: "100x100", with: "500x500")) },
+                streamURL: url, duration: 30,
+                genre: GenreMapper.map(d.s("primaryGenreName"))
+            )
+        }
+    }
+}

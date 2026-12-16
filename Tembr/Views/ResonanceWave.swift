@@ -5,6 +5,7 @@ struct ResonanceWave: View {
     var colors: [Color]
     var level: CGFloat = 0.6
     var isActive: Bool = true
+    var live: Bool = false
 
     @Environment(\.scenePhase) var scenePhase
 
@@ -12,11 +13,12 @@ struct ResonanceWave: View {
         let paused = !isActive || scenePhase != .active
         TimelineView(.animation(minimumInterval: 1.0 / 30.0, paused: paused)) { timeline in
             let t = timeline.date.timeIntervalSinceReferenceDate
+            let l = live && AudioFX.level > 0.001 ? min(1.2, 0.3 + CGFloat(AudioFX.level) * 3) : level
             ZStack {
-                WaveLines(time: t, level: level, colors: colors, lines: 14, lineWidth: 4.0)
+                WaveLines(time: t, level: l, colors: colors, lines: 14, lineWidth: 4.0)
                     .blur(radius: 10)
                     .opacity(0.7)
-                WaveLines(time: t, level: level, colors: colors, lines: 14, lineWidth: 1.3)
+                WaveLines(time: t, level: l, colors: colors, lines: 14, lineWidth: 1.3)
             }
         }
         .allowsHitTesting(false)
