@@ -19,7 +19,7 @@ jobs:
 
       - name: Build (unsigned)
         run: |
-          xcodebuild \
+          xcodebuild -quiet \
             -project Tembr.xcodeproj \
             -scheme Tembr \
             -configuration Release \
