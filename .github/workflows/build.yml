@@ -39,4 +39,4 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: Tembr-ipa
-          path: Tembr.ipa 
+          path: Tembr.ipa
