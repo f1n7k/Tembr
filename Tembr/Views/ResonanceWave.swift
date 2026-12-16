@@ -6,7 +6,7 @@ struct ResonanceWave: View {
     var level: CGFloat = 0.6
     var isActive: Bool = true
 
-    @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.scenePhase) var scenePhase
 
     var body: some View {
         let paused = !isActive || scenePhase != .active

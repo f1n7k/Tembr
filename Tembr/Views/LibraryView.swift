@@ -8,8 +8,8 @@ enum LibraryRoute: Hashable {
 struct LibraryView: View {
     @EnvironmentObject var themes: ThemeManager
     @EnvironmentObject var store: LibraryStore
-    @State private var creating = false
-    @State private var newName = ""
+    @State var creating = false
+    @State var newName = ""
 
     var body: some View {
         let t = themes.current
@@ -136,7 +136,7 @@ struct LikedView: View {
     @EnvironmentObject var themes: ThemeManager
     @EnvironmentObject var store: LibraryStore
     @EnvironmentObject var player: PlayerManager
-    @State private var genre: String?
+    @State var genre: String?
 
     var body: some View {
         let t = themes.current
@@ -197,15 +197,15 @@ struct PlaylistView: View {
     @EnvironmentObject var themes: ThemeManager
     @EnvironmentObject var store: LibraryStore
     @EnvironmentObject var player: PlayerManager
-    @Environment(\.dismiss) private var dismiss
+    @Environment(\.dismiss) var dismiss
 
     let id: UUID
-    @State private var genre: String?
-    @State private var sort: PlaylistSort = .manual
-    @State private var editing = false
-    @State private var nameDraft = ""
-    @State private var descDraft = ""
-    @State private var confirmDelete = false
+    @State var genre: String?
+    @State var sort: PlaylistSort = .manual
+    @State var editing = false
+    @State var nameDraft = ""
+    @State var descDraft = ""
+    @State var confirmDelete = false
 
     private var playlist: Playlist? { store.playlists.first(where: { $0.id == id }) }
 

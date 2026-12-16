@@ -15,9 +15,9 @@ struct ProfileView: View {
     @EnvironmentObject var themes: ThemeManager
     @EnvironmentObject var store: LibraryStore
 
-    @State private var importing = false
-    @State private var draft: UploadDraft?
-    @State private var importError: String?
+    @State var importing = false
+    @State var draft: UploadDraft?
+    @State var importError: String?
 
     var body: some View {
         let t = themes.current
@@ -188,7 +188,7 @@ struct ProfileRow: View {
 
 struct UploadEditSheet: View {
     @EnvironmentObject var themes: ThemeManager
-    @Environment(\.dismiss) private var dismiss
+    @Environment(\.dismiss) var dismiss
 
     @State var draft: UploadDraft
     let onSave: (UploadDraft) -> Void
@@ -278,7 +278,7 @@ struct FavoriteArtistsView: View {
 struct UploadsView: View {
     @EnvironmentObject var themes: ThemeManager
     @EnvironmentObject var store: LibraryStore
-    @State private var genre: String?
+    @State var genre: String?
 
     var body: some View {
         let t = themes.current

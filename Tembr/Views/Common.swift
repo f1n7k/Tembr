@@ -81,8 +81,8 @@ struct TrackRow: View {
     let queue: [Track]
     var showSource = false
 
-    @State private var showPlaylists = false
-    @State private var showLyrics = false
+    @State var showPlaylists = false
+    @State var showLyrics = false
 
     var body: some View {
         let t = themes.current
@@ -147,11 +147,11 @@ struct TrackRow: View {
 struct AddToPlaylistSheet: View {
     @EnvironmentObject var themes: ThemeManager
     @EnvironmentObject var store: LibraryStore
-    @Environment(\.dismiss) private var dismiss
+    @Environment(\.dismiss) var dismiss
 
     let track: Track
-    @State private var creating = false
-    @State private var newName = ""
+    @State var creating = false
+    @State var newName = ""
 
     var body: some View {
         let t = themes.current
@@ -202,7 +202,7 @@ struct AddToPlaylistSheet: View {
 struct LyricsSheet: View {
     @EnvironmentObject var themes: ThemeManager
     @EnvironmentObject var store: LibraryStore
-    @Environment(\.dismiss) private var dismiss
+    @Environment(\.dismiss) var dismiss
 
     let track: Track
 

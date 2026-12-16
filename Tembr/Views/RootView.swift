@@ -27,8 +27,8 @@ enum AppTab: Int, CaseIterable, Identifiable {
 struct RootView: View {
     @EnvironmentObject var themes: ThemeManager
     @EnvironmentObject var player: PlayerManager
-    @State private var tab: AppTab = .flow
-    @State private var showPlayer = false
+    @State var tab: AppTab = .flow
+    @State var showPlayer = false
 
     var body: some View {
         let t = themes.current

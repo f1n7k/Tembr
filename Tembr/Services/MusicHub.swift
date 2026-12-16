@@ -96,8 +96,8 @@ enum MusicHub {
     /// Треки автора со всех сервисов, где нашёлся автор с таким же именем.
     static func artistTracksMerged(_ a: Artist) async -> (tracks: [Track], sources: [MusicSource], error: String?) {
         var all: [Track] = []
-        var error: String?
-        do { all = try await artistTracks(a) } catch { error = "\(a.source.title): \(error.localizedDescription)" }
+        var failure: String?
+        do { all = try await artistTracks(a) } catch { failure = "\(a.source.title): \(error.localizedDescription)" }
         var sources: [MusicSource] = [a.source]
         let name = a.name.lowercased()
         for s in MusicSource.remote where s != a.source && s != .archive {
@@ -107,7 +107,7 @@ enum MusicHub {
             all += extra
             sources.append(s)
         }
-        return (all, sources, all.isEmpty ? error : nil)
+        return (all, sources, all.isEmpty ? failure : nil)
     }
 
     // MARK: Воспроизведение

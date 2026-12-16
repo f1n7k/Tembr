@@ -254,8 +254,8 @@ final class PlayerManager: ObservableObject {
     private func loadArtwork(_ track: Track) {
         guard let url = track.artworkLocation else { return }
         Task { @MainActor [weak self] in
-            guard let (data, _) = try? await URLSession.shared.data(from: url),
-                  let img = UIImage(data: data) else { return }
+            guard let response = try? await URLSession.shared.data(from: url),
+                  let img = UIImage(data: response.0) else { return }
             guard let self = self, self.current?.id == track.id else { return }
             self.artworkImage = img
             self.updateNowPlaying()

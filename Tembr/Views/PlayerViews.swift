@@ -60,13 +60,13 @@ struct PlayerView: View {
     @EnvironmentObject var themes: ThemeManager
     @EnvironmentObject var store: LibraryStore
     @EnvironmentObject var player: PlayerManager
-    @Environment(\.dismiss) private var dismiss
+    @Environment(\.dismiss) var dismiss
 
-    @State private var dragging = false
-    @State private var dragValue: Double = 0
-    @State private var showQueue = false
-    @State private var showLyrics = false
-    @State private var showPlaylists = false
+    @State var dragging = false
+    @State var dragValue: Double = 0
+    @State var showQueue = false
+    @State var showLyrics = false
+    @State var showPlaylists = false
 
     var body: some View {
         let t = themes.current
@@ -265,7 +265,7 @@ struct PlayerView: View {
 struct QueueSheet: View {
     @EnvironmentObject var themes: ThemeManager
     @EnvironmentObject var player: PlayerManager
-    @Environment(\.dismiss) private var dismiss
+    @Environment(\.dismiss) var dismiss
 
     var body: some View {
         let t = themes.current

@@ -57,11 +57,11 @@ final class SearchModel: ObservableObject {
 struct SearchView: View {
     @EnvironmentObject var themes: ThemeManager
     @EnvironmentObject var store: LibraryStore
-    @StateObject private var model = SearchModel()
-    @State private var query = ""
-    @State private var sourceFilter: MusicSource?
-    @State private var genreFilter: String?
-    @FocusState private var focused: Bool
+    @StateObject var model = SearchModel()
+    @State var query = ""
+    @State var sourceFilter: MusicSource?
+    @State var genreFilter: String?
+    @FocusState var focused: Bool
 
     private var trimmed: String { query.trimmingCharacters(in: .whitespacesAndNewlines) }
     private var showHistory: Bool { focused && trimmed.isEmpty }
@@ -359,8 +359,8 @@ struct ArtistView: View {
     @EnvironmentObject var player: PlayerManager
 
     let artist: Artist
-    @StateObject private var model = ArtistModel()
-    @State private var genre: String?
+    @StateObject var model = ArtistModel()
+    @State var genre: String?
 
     var body: some View {
         let t = themes.current
