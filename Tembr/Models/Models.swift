@@ -1,7 +1,7 @@
 import Foundation
 
 enum MusicSource: String, Codable, CaseIterable, Hashable {
-    case audius, jamendo, soundcloud, archive, openverse, itunes, local
+    case audius, jamendo, soundcloud, archive, openverse, itunes, deezer, radio, local
 
     var title: String {
         switch self {
@@ -11,15 +11,31 @@ enum MusicSource: String, Codable, CaseIterable, Hashable {
         case .archive: return "Internet Archive"
         case .openverse: return "Openverse"
         case .itunes: return "Apple, 30 сек"
+        case .deezer: return "Deezer, 30 сек"
+        case .radio: return "Радио"
         case .local: return "Мой файл"
         }
     }
 
-    static let remote: [MusicSource] = [.audius, .jamendo, .soundcloud, .archive, .openverse, .itunes]
+    static let remote: [MusicSource] = [.audius, .jamendo, .soundcloud, .archive, .openverse, .itunes, .deezer, .radio]
+
+    var info: String {
+        switch self {
+        case .audius: return "Независимые артисты, полные треки"
+        case .jamendo: return "Музыка Creative Commons, нужен ключ"
+        case .soundcloud: return "Каталог SoundCloud, нужен ключ"
+        case .archive: return "Архивные записи и концерты"
+        case .openverse: return "Открыто лицензированное аудио"
+        case .itunes: return "Отрывки из каталога Apple"
+        case .deezer: return "Отрывки из каталога Deezer"
+        case .radio: return "Radio Browser: прямые эфиры, поиск по названию"
+        case .local: return ""
+        }
+    }
 
     var isEnabled: Bool { !UserDefaults.standard.bool(forKey: "api.off." + rawValue) }
     static var enabled: [MusicSource] { remote.filter { $0.isEnabled } }
-    var canDownload: Bool { self != .local && self != .itunes }
+    var canDownload: Bool { ![.local, .itunes, .deezer, .radio].contains(self) }
 }
 
 enum FileLocations {

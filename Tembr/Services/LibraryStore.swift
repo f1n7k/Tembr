@@ -183,6 +183,10 @@ extension LibraryStore {
             playlists.append(p)
         }
         favoriteArtists += s.favoriteArtists.filter { n in !favoriteArtists.contains(where: { $0.id == n.id }) }
+        searchHistory += s.searchHistory.filter { !searchHistory.contains($0) }
+        for p in s.playlists {
+            for t in p.tracks where t.source != .local { add(t, to: p.id) }
+        }
         lyrics.merge(s.lyrics) { old, _ in old }
         return "Импортировано"
     }

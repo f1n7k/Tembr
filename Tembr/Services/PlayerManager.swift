@@ -104,6 +104,7 @@ final class PlayerManager: ObservableObject {
     func pause() {
         finishFade()
         player.pause()
+        AudioFX.level = 0
         isPlaying = false
         updateNowPlaying()
     }

@@ -33,10 +33,15 @@ enum AudioFX {
                     let c = Unmanaged<TapContext>.fromOpaque(MTAudioProcessingTapGetStorage(tap)).takeUnretainedValue()
                     c.process(UnsafeMutableAudioBufferListPointer(buffers))
                 })
-            var tap: MTAudioProcessingTap?
+            var tap: Unmanaged<MTAudioProcessingTap>?
             let status = MTAudioProcessingTapCreate(kCFAllocatorDefault, &callbacks,
                                                     kMTAudioProcessingTapCreationFlag_PostEffects, &tap)
-            guard status == noErr, let created = tap else { return }
+            // Create возвращает +1: владение передаём ARC
+            guard status == noErr, let created = tap?.takeRetainedValue() else {
+                // finalize не вызовется, освобождаем контекст сами
+                if let info = callbacks.clientInfo { Unmanaged<TapContext>.fromOpaque(info).release() }
+                return
+            }
             let params = AVMutableAudioMixInputParameters(track: track)
             params.audioTapProcessor = created
             let mix = AVMutableAudioMix()

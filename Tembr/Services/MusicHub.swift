@@ -70,6 +70,8 @@ enum MusicHub {
         case .archive: return try await ArchiveAPI.searchTracks(q)
         case .openverse: return try await OpenAPI.openverse(q)
         case .itunes: return try await OpenAPI.itunes(q)
+        case .deezer: return try await DeezerAPI.search(q)
+        case .radio: return try await RadioAPI.search(q)
         case .local: return []
         }
     }
@@ -79,7 +81,7 @@ enum MusicHub {
         case .audius: return try await AudiusAPI.searchArtists(q)
         case .jamendo: return try await JamendoAPI.searchArtists(q)
         case .soundcloud: return try await SoundCloudAPI.searchArtists(q)
-        case .archive, .openverse, .itunes, .local: return []
+        case .archive, .openverse, .itunes, .deezer, .radio, .local: return []
         }
     }
 
@@ -91,7 +93,7 @@ enum MusicHub {
         case .jamendo: return try await JamendoAPI.artistTracks(a.sourceID)
         case .soundcloud: return try await SoundCloudAPI.artistTracks(a.sourceID)
         case .archive: return try await ArchiveAPI.searchTracks(a.sourceID, creator: true)
-        case .openverse, .itunes, .local: return []
+        case .openverse, .itunes, .deezer, .radio, .local: return []
         }
     }
 
@@ -123,6 +125,8 @@ enum MusicHub {
             return f
         }
         if t.source == .archive { return try await ArchiveAPI.resolveStream(t.sourceID) }
+        // ссылки на отрывки Deezer временные, берём свежую
+        if t.source == .deezer { return try await DeezerAPI.preview(t.sourceID) }
         guard let u = t.streamURL else { throw ProviderError.noStream }
         return u
     }

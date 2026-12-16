@@ -290,3 +290,43 @@ enum OpenAPI {
         }
     }
 }
+
+// MARK: - Deezer (отрывки) и Radio Browser
+
+enum DeezerAPI {
+    static func search(_ q: String) async throws -> [Track] {
+        guard let u = URL(string: "https://api.deezer.com/search?limit=20&q=\(HTTP.enc(q))"),
+              let root = try await HTTP.json(u) as? [String: Any], root["error"] == nil else { throw ProviderError.badData }
+        return root.a("data").compactMap { d -> Track? in
+            guard let id = d.s("id"), let title = d.s("title"),
+                  let url = d.s("preview").flatMap({ URL(string: $0) }) else { return nil }
+            let album = d.o("album")
+            return Track(id: "deezer:\(id)", source: .deezer, sourceID: id, title: title,
+                         artist: d.o("artist")?.s("name") ?? "Неизвестный автор", artistID: nil,
+                         album: album?.s("title"), artworkURL: album?.s("cover_big").flatMap { URL(string: $0) },
+                         streamURL: url, duration: 30, genre: GenreMapper.other)
+        }
+    }
+
+    static func preview(_ id: String) async throws -> URL {
+        guard let u = URL(string: "https://api.deezer.com/track/\(HTTP.enc(id))"),
+              let root = try await HTTP.json(u) as? [String: Any],
+              let url = root.s("preview").flatMap({ URL(string: $0) }) else { throw ProviderError.noStream }
+        return url
+    }
+}
+
+enum RadioAPI {
+    static func search(_ q: String) async throws -> [Track] {
+        let s = "https://all.api.radio-browser.info/json/stations/search?limit=20&hidebroken=true&order=clickcount&reverse=true&name=\(HTTP.enc(q))"
+        guard let u = URL(string: s), let list = try await HTTP.json(u) as? [[String: Any]] else { throw ProviderError.badData }
+        return list.compactMap { d -> Track? in
+            guard let id = d.s("stationuuid"), let name = d.s("name"),
+                  let url = d.s("url_resolved").flatMap({ URL(string: $0) }) else { return nil }
+            return Track(id: "radio:\(id)", source: .radio, sourceID: id, title: name,
+                         artist: d.s("country") ?? "Радио", artistID: nil, album: nil,
+                         artworkURL: d.s("favicon").flatMap { URL(string: $0) },
+                         streamURL: url, duration: 0, genre: GenreMapper.other)
+        }
+    }
+}

@@ -28,9 +28,33 @@ struct SourceToggle: View {
     @EnvironmentObject var themes: ThemeManager
     let source: MusicSource
     @State var on = true
+    @State var status = "Не проверялся"
+
+    private func check() {
+        status = "Проверяю…"
+        Task { @MainActor in
+            do {
+                let found = try await MusicHub.tracks(source, "love")
+                status = found.isEmpty ? "Отвечает, но ничего не нашёл" : "Доступен"
+            } catch {
+                status = "Недоступен: \(error.localizedDescription)"
+            }
+        }
+    }
 
     var body: some View {
-        Toggle(source.title, isOn: $on)
+        VStack(alignment: .leading, spacing: 6) {
+            Toggle(isOn: $on) {
+                Text(source.title)
+                Text(source.info).font(.system(size: 12)).foregroundStyle(themes.current.textSecondary)
+            }
+            HStack {
+                Text(status).foregroundStyle(themes.current.textSecondary)
+                Spacer()
+                Button("Проверить") { check() }.buttonStyle(.borderless)
+            }
+            .font(.system(size: 12))
+        }
             .foregroundStyle(themes.current.textPrimary)
             .onAppear { on = source.isEnabled }
             .onChange(of: on) { _, value in
