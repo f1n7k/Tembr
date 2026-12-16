@@ -70,6 +70,7 @@ struct DownloadsView: View {
         }
         .listStyle(.plain)
         .scrollContentBackground(.hidden)
+        .contentMargins(.bottom, 22, for: .scrollContent)
         .background(t.background)
         .navigationTitle("Скачанное")
         .navigationBarTitleDisplayMode(.inline)

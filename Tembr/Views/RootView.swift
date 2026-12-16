@@ -31,6 +31,8 @@ struct RootView: View {
     @EnvironmentObject var downloads: DownloadManager
     @State var tab: AppTab = .flow
     @State var showPlayer = false
+    @Namespace private var miniPlayerNamespace
+    @AppStorage("navigation.swipeEnabled") private var swipeNavigation = true
 
     var body: some View {
         let t = themes.current
@@ -41,13 +43,23 @@ struct RootView: View {
                     .allowsHitTesting(tab == item)
             }
         }
+        .simultaneousGesture(DragGesture(minimumDistance: 35)
+            .onEnded { value in
+                guard swipeNavigation,
+                      abs(value.translation.width) > 75,
+                      abs(value.translation.width) > abs(value.translation.height) * 1.6 else { return }
+                let next = value.translation.width < 0 ? tab.rawValue + 1 : tab.rawValue - 1
+                guard let destination = AppTab(rawValue: next) else { return }
+                withAnimation(.interactiveSpring(response: 0.34, dampingFraction: 0.88)) { tab = destination }
+            })
         .background(t.background.ignoresSafeArea())
         .safeAreaInset(edge: .bottom, spacing: 0) {
             VStack(spacing: 0) {
-                if player.current != nil {
-                    MiniPlayerView(onTap: { showPlayer = true })
+                if player.current != nil && tab != .flow {
+                    MiniPlayerView(onTap: { showPlayer = true }, namespace: miniPlayerNamespace)
                         .padding(.horizontal, 10)
                         .padding(.bottom, 6)
+                        .transition(.move(edge: .bottom).combined(with: .opacity))
                 }
                 TabBarView(selection: $tab)
             }
@@ -69,7 +81,7 @@ struct RootView: View {
     @ViewBuilder
     private func screen(for item: AppTab) -> some View {
         switch item {
-        case .flow: FlowView(isActive: tab == .flow)
+        case .flow: FlowView(isActive: tab == .flow, miniPlayerNamespace: miniPlayerNamespace, onPlayerTap: { showPlayer = true })
         case .search: SearchView()
         case .library: LibraryView()
         case .profile: ProfileView()
@@ -94,7 +106,7 @@ struct TabBarView: View {
                         .lineLimit(1)
                         .minimumScaleFactor(0.8)
                 }
-                .foregroundStyle(selected ? t.accent : t.textSecondary)
+                .foregroundStyle(selected ? (themes.dynamicAccent ?? t.accent) : t.textSecondary)
                 .frame(maxWidth: .infinity)
                 .padding(.top, 8)
                 .padding(.bottom, 4)

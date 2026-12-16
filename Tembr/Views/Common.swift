@@ -224,6 +224,8 @@ struct LyricsSheet: View {
     @Environment(\.dismiss) var dismiss
 
     let track: Track
+    @State private var isLoading = false
+    @State private var lookupError: String?
 
     var body: some View {
         let t = themes.current
@@ -236,12 +238,29 @@ struct LyricsSheet: View {
                 Text("\(track.title), \(track.artist)")
                     .font(.system(size: 14))
                     .foregroundStyle(t.textSecondary)
+                HStack {
+                    Button {
+                        isLoading = true
+                        lookupError = nil
+                        Task {
+                            do { text.wrappedValue = try await LyricsService.fetch(track: track) }
+                            catch { lookupError = error.localizedDescription }
+                            isLoading = false
+                        }
+                    } label: {
+                        if isLoading { ProgressView() }
+                        else { Label("Найти текст онлайн", systemImage: "magnifyingglass") }
+                    }
+                    .disabled(isLoading)
+                    Spacer()
+                }
+                if let lookupError { Text(lookupError).font(.system(size: 12)).foregroundStyle(.orange) }
                 TextEditor(text: text)
                     .scrollContentBackground(.hidden)
                     .padding(10)
                     .background(t.surface, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
                     .foregroundStyle(t.textPrimary)
-                Text("Вставь или напиши текст вручную, он сохранится на телефоне.")
+                Text("Текст можно найти через LRCLIB или добавить вручную. Он сохранится на телефоне. Синхронизированные строки сохраняются с временными метками, но пока отображаются как обычный текст.")
                     .font(.system(size: 12))
                     .foregroundStyle(t.textSecondary)
             }

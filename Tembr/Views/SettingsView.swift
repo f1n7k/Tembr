@@ -6,6 +6,8 @@ struct SettingsView: View {
     @EnvironmentObject var store: LibraryStore
     @EnvironmentObject var downloads: DownloadManager
     @AppStorage(DownloadManager.autoKey) var autoDownload = false
+    @AppStorage("navigation.swipeEnabled") private var swipeNavigation = true
+    @AppStorage("resonance.shakeEnabled") private var shakeEnabled = true
 
     @AppStorage("apikey.audius") private var audiusKey = ""
     @AppStorage("apikey.jamendo") private var jamendoKey = ""
@@ -26,6 +28,15 @@ struct SettingsView: View {
                 .padding(.vertical, 8)
             } header: {
                 Text("Тема").foregroundStyle(t.textSecondary)
+            }
+            .listRowBackground(t.surface)
+
+            Section {
+                NavigationLink("Локальная нейросеть") { LocalAISettingsView() }
+                Toggle("Свайпы между разделами", isOn: $swipeNavigation)
+                Toggle("Встряхивание для обновления Резонанса", isOn: $shakeEnabled)
+            } header: {
+                Text("Интеллект").foregroundStyle(t.textSecondary)
             }
             .listRowBackground(t.surface)
 
@@ -82,6 +93,7 @@ struct SettingsView: View {
             .listRowBackground(t.surface)
         }
         .scrollContentBackground(.hidden)
+        .contentMargins(.bottom, 22, for: .scrollContent)
         .background(t.background)
         .navigationTitle("Настройки")
         .navigationBarTitleDisplayMode(.inline)

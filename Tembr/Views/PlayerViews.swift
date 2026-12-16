@@ -5,15 +5,17 @@ struct MiniPlayerView: View {
     @EnvironmentObject var store: LibraryStore
     @EnvironmentObject var player: PlayerManager
     let onTap: () -> Void
+    let namespace: Namespace.ID
 
     var body: some View {
         let t = themes.current
+        let accent = themes.dynamicAccent ?? t.accent
         if let track = player.current {
             let liked = store.isLiked(track)
             HStack(spacing: 12) {
                 Button { player.toggle() } label: {
                     ZStack {
-                        Circle().fill(t.accent).frame(width: 46, height: 46)
+                        Circle().fill(accent).frame(width: 46, height: 46)
                         if player.isLoading {
                             ProgressView().tint(t.onAccent)
                         } else {
@@ -52,6 +54,14 @@ struct MiniPlayerView: View {
             .padding(.vertical, 8)
             .background(t.surface, in: Capsule())
             .overlay(Capsule().stroke(t.surfaceHigh, lineWidth: 1))
+            .matchedGeometryEffect(id: "tembr-mini-player", in: namespace)
+            .contentShape(Capsule())
+            .simultaneousGesture(DragGesture(minimumDistance: 24)
+                .onEnded { value in
+                    guard abs(value.translation.width) > 42,
+                          abs(value.translation.width) > abs(value.translation.height) * 1.35 else { return }
+                    if value.translation.width < 0 { player.next() } else { player.previous() }
+                })
         }
     }
 }

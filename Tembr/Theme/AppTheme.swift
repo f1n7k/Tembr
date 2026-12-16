@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 
 extension Color {
     init(hex: UInt32, opacity: Double = 1) {
@@ -78,15 +79,74 @@ struct AppTheme: Identifiable, Equatable {
     ]
 }
 
+@MainActor
 final class ThemeManager: ObservableObject {
     private let storageKey = "themeID"
+    @Published var dynamicAccent: Color?
+    @Published var dynamicAccent2: Color?
+    private var artworkTask: Task<Void, Never>?
 
     @Published var current: AppTheme {
-        didSet { UserDefaults.standard.set(current.id, forKey: storageKey) }
+        didSet {
+            UserDefaults.standard.set(current.id, forKey: storageKey)
+            clearArtworkColors()
+        }
     }
 
     init() {
         let saved = UserDefaults.standard.string(forKey: "themeID")
         current = AppTheme.all.first(where: { $0.id == saved }) ?? AppTheme.all[0]
+    }
+
+    func updateFromArtwork(_ url: URL?) {
+        artworkTask?.cancel()
+        guard let url else { clearArtworkColors(); return }
+        artworkTask = Task { [weak self] in
+            guard let (data, _) = try? await URLSession.shared.data(from: url),
+                  !Task.isCancelled, let image = UIImage(data: data),
+                  let color = image.tembrAverageColor() else { return }
+            let base = UIColor(color)
+            var hue: CGFloat = 0, saturation: CGFloat = 0, brightness: CGFloat = 0, alpha: CGFloat = 0
+            base.getHue(&hue, saturation: &saturation, brightness: &brightness, alpha: &alpha)
+            saturation = min(max(saturation, 0.38), 0.78)
+            brightness = min(max(brightness, 0.48), 0.78)
+            let primary = Color(hue: Double(hue), saturation: Double(saturation), brightness: Double(brightness))
+            let secondary = Color(hue: Double((hue + 0.12).truncatingRemainder(dividingBy: 1)), saturation: Double(min(saturation * 0.82, 0.7)), brightness: Double(min(brightness + 0.12, 0.86)))
+            await MainActor.run {
+                guard !Task.isCancelled else { return }
+                withAnimation(.easeInOut(duration: 0.8)) {
+                    self?.dynamicAccent = primary
+                    self?.dynamicAccent2 = secondary
+                }
+            }
+        }
+    }
+
+    func clearArtworkColors() {
+        artworkTask?.cancel()
+        withAnimation(.easeInOut(duration: 0.5)) {
+            dynamicAccent = nil
+            dynamicAccent2 = nil
+        }
+    }
+}
+
+private extension UIImage {
+    func tembrAverageColor() -> UIColor? {
+        guard let cgImage else { return nil }
+        let width = 1, height = 1
+        let colorSpace = CGColorSpaceCreateDeviceRGB()
+        var pixel = [UInt8](repeating: 0, count: 4)
+        let rendered = pixel.withUnsafeMutableBytes { bytes -> Bool in
+            guard let context = CGContext(data: bytes.baseAddress, width: width, height: height,
+                                          bitsPerComponent: 8, bytesPerRow: 4, space: colorSpace,
+                                          bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return false }
+            context.interpolationQuality = .high
+            context.draw(cgImage, in: CGRect(x: 0, y: 0, width: 1, height: 1))
+            return true
+        }
+        guard rendered else { return nil }
+        return UIColor(red: CGFloat(pixel[0]) / 255, green: CGFloat(pixel[1]) / 255,
+                       blue: CGFloat(pixel[2]) / 255, alpha: 1)
     }
 }

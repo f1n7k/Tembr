@@ -13,7 +13,7 @@ struct ResonanceWave: View {
         let paused = !isActive || scenePhase != .active
         TimelineView(.animation(minimumInterval: 1.0 / 30.0, paused: paused)) { timeline in
             let t = timeline.date.timeIntervalSinceReferenceDate
-            let l = live ? min(1.2, 0.3 + CGFloat(AudioFX.level) * 3) : level
+            let l = live ? min(1.1, CGFloat(AudioFX.level) * 5.5) : level
             ZStack {
                 WaveLines(time: t, level: l, colors: colors, lines: 14, lineWidth: 4.0)
                     .blur(radius: 10)

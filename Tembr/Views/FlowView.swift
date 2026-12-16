@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 
 /// Вкладка «Резонанс»: заголовок, волна посередине экрана и подборка.
 struct FlowView: View {
@@ -6,8 +7,13 @@ struct FlowView: View {
     @EnvironmentObject var store: LibraryStore
     @EnvironmentObject var player: PlayerManager
     @EnvironmentObject var resonance: ResonanceModel
+    @Environment(\.scenePhase) private var scenePhase
     let isActive: Bool
+    let miniPlayerNamespace: Namespace.ID
+    let onPlayerTap: () -> Void
     @State var showInfo = false
+    @State private var pendingShakeRefresh = false
+    @StateObject private var shakeDetector = ShakeDetector()
 
     var body: some View {
         let t = themes.current
@@ -16,7 +22,7 @@ struct FlowView: View {
                 ScrollView {
                     VStack(spacing: 10) {
                         hero(t)
-                            .frame(height: max(geo.size.height * (resonance.tracks.isEmpty ? 1.0 : 0.86), 420))
+                            .frame(minHeight: max(geo.size.height * 0.92, 520))
 
                         LazyVStack(spacing: 10) {
                             ForEach(resonance.tracks) { track in
@@ -29,6 +35,7 @@ struct FlowView: View {
                     .frame(maxWidth: .infinity)
                 }
             }
+            .contentMargins(.bottom, 22, for: .scrollContent)
             .background(t.background)
             .toolbar(.hidden, for: .navigationBar)
             .navigationDestination(for: Artist.self) { ArtistView(artist: $0) }
@@ -37,42 +44,136 @@ struct FlowView: View {
         .task {
             if resonance.tracks.isEmpty { resonance.refresh(store: store) }
         }
-        .onChange(of: store.liked.count) { _, _ in resonance.refresh(store: store) }
-        .onChange(of: store.favoriteArtists.count) { _, _ in resonance.refresh(store: store) }
+        .onAppear {
+            if isActive && scenePhase == .active { startShakeDetection() }
+            themes.updateFromArtwork(player.current?.artworkLocation)
+        }
+        .onChange(of: player.current?.id) { _, _ in
+            themes.updateFromArtwork(player.current?.artworkLocation)
+        }
+        .onDisappear { shakeDetector.stop() }
+        .onChange(of: isActive) { _, active in
+            if active && scenePhase == .active { startShakeDetection() } else { shakeDetector.stop() }
+        }
+        .onChange(of: scenePhase) { _, phase in
+            if phase == .active && isActive { startShakeDetection() } else { shakeDetector.stop() }
+        }
+        .onChange(of: store.liked.map(\.id)) { _, _ in resonance.refresh(store: store) }
+        .onChange(of: store.favoriteArtists.map(\.id)) { _, _ in resonance.refresh(store: store) }
+        .onChange(of: resonance.tracks.map(\.id)) { _, _ in
+            if pendingShakeRefresh {
+                pendingShakeRefresh = false
+                if !resonance.tracks.isEmpty { player.playCrossfaded(resonance.tracks) }
+            }
+        }
+    }
+
+    private func startShakeDetection() {
+        guard UserDefaults.standard.object(forKey: "resonance.shakeEnabled") as? Bool ?? true else { return }
+        shakeDetector.start {
+            UIImpactFeedbackGenerator(style: .light).impactOccurred()
+            pendingShakeRefresh = true
+            resonance.refresh(store: store)
+        }
     }
 
     private func hero(_ t: AppTheme) -> some View {
-        ZStack {
-            ResonanceWave(colors: [t.accent2, t.accent],
-                          level: player.isPlaying ? 0.9 : 0.55,
-                          isActive: isActive,
-                          live: player.isPlaying)
-                .frame(height: 190)
-
-            VStack(spacing: 6) {
-                Button { showInfo = true } label: {
-                    Text("Резонанс")
-                        .font(.system(size: 30, weight: .bold))
-                        .foregroundStyle(t.textPrimary)
-                }
-                .buttonStyle(.plain)
-                Text("Подборка под твой вкус")
-                    .font(.system(size: 15))
-                    .foregroundStyle(t.textSecondary)
-
+        let accent = themes.dynamicAccent ?? t.accent
+        let accent2 = themes.dynamicAccent2 ?? t.accent2
+        return ZStack {
+            VStack {
+                Spacer(minLength: 45)
+                ResonanceWave(colors: [accent2, accent],
+                              level: player.isPlaying ? 0.25 : 0.04,
+                              isActive: isActive,
+                              live: player.isPlaying)
+                    .frame(height: 270)
                 Spacer()
+            }
+            .allowsHitTesting(false)
 
-                if !resonance.tracks.isEmpty {
-                    buttons(t)
-                } else if resonance.loading {
-                    Text("Собираю подборку…")
-                        .font(.system(size: 15))
+            VStack(spacing: 16) {
+                VStack(spacing: 3) {
+                    Text("Тембр")
+                        .font(.system(size: 17, weight: .semibold, design: .rounded))
+                        .tracking(3)
+                        .foregroundStyle(t.textSecondary)
+                    Text("Резонанс")
+                        .font(.system(size: 34, weight: .bold, design: .rounded))
+                        .foregroundStyle(t.textPrimary)
+                    Text("Музыка, которая совпадает с тобой")
+                        .font(.system(size: 14))
                         .foregroundStyle(t.textSecondary)
                 }
+                .padding(.top, 14)
+
+                Spacer(minLength: 4)
+
+                Button {
+                    if player.current != nil { player.toggle() }
+                    else if !resonance.tracks.isEmpty { player.play(resonance.tracks) }
+                } label: {
+                    ZStack {
+                        Circle().fill(LinearGradient(colors: [accent, accent2], startPoint: .topLeading, endPoint: .bottomTrailing))
+                            .frame(width: 112, height: 112)
+                            .shadow(color: accent.opacity(0.35), radius: 24, y: 8)
+                        if player.isLoading {
+                            ProgressView().tint(t.onAccent).scaleEffect(1.3)
+                        } else {
+                            Image(systemName: player.isPlaying ? "pause.fill" : "play.fill")
+                                .font(.system(size: 38, weight: .bold)).foregroundStyle(t.onAccent)
+                        }
+                    }
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(player.isPlaying ? "Пауза" : "Воспроизвести")
+
+                if player.current != nil && isActive {
+                    MiniPlayerView(onTap: onPlayerTap, namespace: miniPlayerNamespace)
+                        .padding(.horizontal, 2)
+                        .transition(.asymmetric(insertion: .scale.combined(with: .opacity), removal: .opacity))
+                } else if resonance.loading {
+                    ProgressView("Собираю подборку…").tint(accent).foregroundStyle(t.textSecondary)
+                } else if !resonance.tracks.isEmpty {
+                    Text("Подборка готова · \(resonance.tracks.count) треков")
+                        .font(.system(size: 13)).foregroundStyle(t.textSecondary)
+                } else {
+                    Text("Добавь несколько лайков — и я подберу музыку")
+                        .font(.system(size: 13)).foregroundStyle(t.textSecondary)
+                        .multilineTextAlignment(.center)
+                }
+
+                VStack(alignment: .leading, spacing: 7) {
+                    Label("Твой музыкальный профиль", systemImage: "sparkles")
+                        .font(.system(size: 14, weight: .semibold)).foregroundStyle(t.textPrimary)
+                    Text(insightText)
+                        .font(.system(size: 13)).foregroundStyle(t.textSecondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(14)
+                .background(t.surface.opacity(0.82), in: RoundedRectangle(cornerRadius: 18))
+
+                if !resonance.tracks.isEmpty { buttons(t) }
+                Spacer(minLength: 12)
             }
-            .padding(.vertical, 16)
+            .padding(.horizontal, 8)
         }
         .frame(maxWidth: .infinity)
+    }
+
+    private var insightText: String {
+        let liked = store.liked
+        if liked.isEmpty && store.favoriteArtists.isEmpty {
+            return "Резонанс пока изучает твой вкус. Лайкай понравившиеся треки или добавляй исполнителей в избранное."
+        }
+        let favoriteNames = Array(store.favoriteArtists.prefix(3).map(\.name))
+        let genres = Dictionary(grouping: liked, by: \.genre).filter { $0.key != GenreMapper.other }
+            .sorted { $0.value.count > $1.value.count }.prefix(2).map(\.key)
+        var parts: [String] = []
+        if !favoriteNames.isEmpty { parts.append("избранные исполнители: \(favoriteNames.joined(separator: ", "))") }
+        if !genres.isEmpty { parts.append("частые жанры: \(genres.joined(separator: ", "))") }
+        return "Подборка строится по твоим лайкам и любимым исполнителям (\(liked.count) лайков). Учитываются \(parts.joined(separator: "; "))."
     }
 
     private func buttons(_ t: AppTheme) -> some View {
@@ -85,7 +186,7 @@ struct FlowView: View {
                     .foregroundStyle(t.onAccent)
                     .padding(.horizontal, 20)
                     .padding(.vertical, 12)
-                    .background(t.accent, in: Capsule())
+                    .background(themes.dynamicAccent ?? t.accent, in: Capsule())
             }
             Button {
                 resonance.refresh(store: store)

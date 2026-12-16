@@ -24,6 +24,7 @@ final class ResonanceModel: ObservableObject {
             return
         }
         loading = true
+        defer { loading = false }
         try? await Task.sleep(nanoseconds: 600_000_000)
         if Task.isCancelled { return }
 
@@ -63,6 +64,5 @@ final class ResonanceModel: ObservableObject {
             .shuffled()
             .prefix(40)
         tracks = Array(result)
-        loading = false
     }
 }

@@ -10,12 +10,22 @@ settings:
     SWIFT_VERSION: "5.0"
     MARKETING_VERSION: "0.1.0"
     CURRENT_PROJECT_VERSION: "1"
+packages:
+  LocalLLMClient:
+    url: https://github.com/tattn/LocalLLMClient.git
+    from: 0.5.0
+
 targets:
   Tembr:
     type: application
     platform: iOS
     sources:
       - Tembr
+    dependencies:
+      - package: LocalLLMClient
+        product: LocalLLMClient
+      - package: LocalLLMClient
+        product: LocalLLMClientLlama
     info:
       path: Tembr/Info.plist
       properties:

@@ -89,6 +89,24 @@ final class PlayerManager: ObservableObject {
         load()
     }
 
+    /// Starts a new recommendation while fading the currently playing item out.
+    func playCrossfaded(_ tracks: [Track], startAt: Int = 0) {
+        guard !tracks.isEmpty else { return }
+        if outgoing != nil { finishFade() }
+        if let observer = timeObserver { player.removeTimeObserver(observer) }
+        timeObserver = nil
+        if let observer = endObserver { NotificationCenter.default.removeObserver(observer) }
+        endObserver = nil
+        outgoing = player
+        player = AVPlayer()
+        player.volume = 0
+        observe()
+        queue = tracks
+        index = min(max(startAt, 0), tracks.count - 1)
+        if shuffle { shuffleUpcoming() }
+        load()
+    }
+
     func toggle() { isPlaying ? pause() : resume() }
 
     func resume() {
@@ -243,6 +261,8 @@ final class PlayerManager: ObservableObject {
         ) { [weak self] _ in
             self?.trackEnded()
         }
+        AudioFX.level = 0
+        AudioFX.peak = 0
         AudioFX.attach(to: item)
         player.replaceCurrentItem(with: item)
         if outgoing != nil { ramp() }

@@ -1,13 +1,46 @@
 import AVFoundation
 import MediaToolbox
+import Foundation
 
-/// Эквалайзер и измерение громкости прямо в потоке AVPlayer.
+/// Six-band parametric EQ and signal metering in AVPlayer's audio tap.
 enum AudioFX {
-    static let bands: [Double] = [60, 230, 910, 3600, 14000]
-    static var gains: [Double] = UserDefaults.standard.array(forKey: "eq.gains") as? [Double] ?? [0, 0, 0, 0, 0] {
-        didSet { UserDefaults.standard.set(gains, forKey: "eq.gains") }
+    static let bands: [Double] = [60, 150, 400, 1_000, 2_400, 15_000]
+    static let gainRange: ClosedRange<Double> = -12...12
+    private static let settingsLock = NSLock()
+    private static var storedGains: [Double] = {
+        let saved = UserDefaults.standard.array(forKey: "eq.gains") as? [Double]
+        return Array((saved ?? Array(repeating: 0, count: 6)).prefix(6)) + Array(repeating: 0, count: max(0, 6 - (saved?.count ?? 6)))
+    }()
+    private static var storedEnabled = UserDefaults.standard.object(forKey: "eq.enabled") as? Bool ?? true
+    private static var meterLock = NSLock()
+    private static var storedLevel: Float = 0
+    private static var storedPeak: Float = 0
+
+    static var gains: [Double] {
+        get { settingsLock.lock(); defer { settingsLock.unlock() }; return storedGains }
+        set {
+            let safe = bands.indices.map { i in min(max(i < newValue.count ? newValue[i] : 0, -12), 12) }
+            settingsLock.lock(); storedGains = safe; settingsLock.unlock()
+            UserDefaults.standard.set(safe, forKey: "eq.gains")
+        }
     }
-    static var level: Float = 0
+
+    static var isEnabled: Bool {
+        get { settingsLock.lock(); defer { settingsLock.unlock() }; return storedEnabled }
+        set {
+            settingsLock.lock(); storedEnabled = newValue; settingsLock.unlock()
+            UserDefaults.standard.set(newValue, forKey: "eq.enabled")
+        }
+    }
+
+    static var level: Float {
+        get { meterLock.lock(); defer { meterLock.unlock() }; return storedLevel }
+        set { meterLock.lock(); storedLevel = max(0, min(newValue, 1)); meterLock.unlock() }
+    }
+    static var peak: Float {
+        get { meterLock.lock(); defer { meterLock.unlock() }; return storedPeak }
+        set { meterLock.lock(); storedPeak = max(0, min(newValue, 1)); meterLock.unlock() }
+    }
 
     static func attach(to item: AVPlayerItem) {
         Task { @MainActor in
@@ -23,8 +56,8 @@ enum AudioFX {
                 prepare: { tap, _, format in
                     let c = Unmanaged<TapContext>.fromOpaque(MTAudioProcessingTapGetStorage(tap)).takeUnretainedValue()
                     c.rate = format.pointee.mSampleRate
-                    c.isFloat = format.pointee.mFormatFlags & kAudioFormatFlagIsFloat != 0
-                        && format.pointee.mBitsPerChannel == 32
+                    c.isFloat = format.pointee.mFormatFlags & kAudioFormatFlagIsFloat != 0 && format.pointee.mBitsPerChannel == 32
+                    c.channels = max(Int(format.pointee.mChannelsPerFrame), 1)
                 },
                 unprepare: nil,
                 process: { tap, frames, _, buffers, framesOut, flagsOut in
@@ -34,11 +67,8 @@ enum AudioFX {
                     c.process(UnsafeMutableAudioBufferListPointer(buffers))
                 })
             var tap: Unmanaged<MTAudioProcessingTap>?
-            let status = MTAudioProcessingTapCreate(kCFAllocatorDefault, &callbacks,
-                                                    kMTAudioProcessingTapCreationFlag_PostEffects, &tap)
-            // Create возвращает +1: владение передаём ARC
+            let status = MTAudioProcessingTapCreate(kCFAllocatorDefault, &callbacks, kMTAudioProcessingTapCreationFlag_PostEffects, &tap)
             guard status == noErr, let created = tap?.takeRetainedValue() else {
-                // finalize не вызовется, освобождаем контекст сами
                 if let info = callbacks.clientInfo { Unmanaged<TapContext>.fromOpaque(info).release() }
                 return
             }
@@ -51,57 +81,95 @@ enum AudioFX {
     }
 }
 
-final class TapContext {
-    var rate: Double = 44100
+private struct BiquadCoefficients {
+    let b0: Float; let b1: Float; let b2: Float
+    let a1: Float; let a2: Float
+
+    init(frequency: Double, sampleRate: Double, gainDB: Double, q: Double = 1.0) {
+        let a = pow(10, gainDB / 40)
+        let w = 2 * Double.pi * frequency / sampleRate
+        let c = cos(w)
+        let alpha = sin(w) / (2 * q)
+        let a0 = 1 + alpha / a
+        b0 = Float((1 + alpha * a) / a0)
+        b1 = Float((-2 * c) / a0)
+        b2 = Float((1 - alpha * a) / a0)
+        a1 = Float((-2 * c) / a0)
+        a2 = Float((1 - alpha / a) / a0)
+    }
+}
+
+private final class TapContext {
+    var rate: Double = 44_100
+    var channels = 2
     var isFloat = true
-    private var state = [Float](repeating: 0, count: 8 * 5 * 2)
+    private var state = Array(repeating: Float(0), count: 8 * 6 * 2)
+    private var currentGains = Array(repeating: 0.0, count: 6)
+    private var smoothedRMS: Float = 0
+    private var smoothedPeak: Float = 0
 
     func process(_ list: UnsafeMutableAudioBufferListPointer) {
-        guard isFloat else { return }
-        let gains = AudioFX.gains
-        var sum: Float = 0
-        var count = 0
-        var channel = 0
+        guard isFloat else { AudioFX.level = 0; AudioFX.peak = 0; return }
+        let targetGains = AudioFX.isEnabled ? AudioFX.gains : Array(repeating: 0.0, count: 6)
+        for i in 0..<6 { currentGains[i] += (targetGains[i] - currentGains[i]) * 0.18 }
+        let nyquist = rate / 2
+        let coefficients = AudioFX.bands.enumerated().map { i, frequency in
+            BiquadCoefficients(frequency: min(frequency, nyquist * 0.92), sampleRate: rate,
+                               gainDB: frequency < nyquist ? currentGains[i] : 0, q: 1.0)
+        }
+        var sumSquares: Double = 0
+        var peak: Float = 0
+        var sampleCount = 0
+        var channelOffset = 0
+        let headroom = Float(pow(10, -max(0, currentGains.max() ?? 0) * 0.55 / 20))
+
         for buffer in list {
             guard let raw = buffer.mData else { continue }
             let data = raw.assumingMemoryBound(to: Float.self)
             let stride = max(Int(buffer.mNumberChannels), 1)
             let total = Int(buffer.mDataByteSize) / MemoryLayout<Float>.size
-            for ch in 0..<stride where channel + ch < 8 {
-                for band in 0..<min(gains.count, 5) where gains[band] != 0 && AudioFX.bands[band] < rate / 2 {
-                    // пиковый фильтр (RBJ), Q = 1
-                    let a = pow(10, gains[band] / 40)
-                    let w = 2 * Double.pi * AudioFX.bands[band] / rate
-                    let alpha = sin(w) / 2
-                    let a0 = 1 + alpha / a
-                    let b0 = Float((1 + alpha * a) / a0)
-                    let b1 = Float(-2 * cos(w) / a0)
-                    let b2 = Float((1 - alpha * a) / a0)
-                    let a2 = Float((1 - alpha / a) / a0)
-                    let k = ((channel + ch) * 5 + band) * 2
-                    var z1 = state[k]
-                    var z2 = state[k + 1]
-                    var i = ch
-                    while i < total {
-                        let x = data[i]
-                        let y = b0 * x + z1
-                        z1 = b1 * x - b1 * y + z2
-                        z2 = b2 * x - a2 * y
-                        data[i] = y
-                        i += stride
+            for ch in 0..<stride {
+                let channel = min(channelOffset + ch, 7)
+                let stateBase = channel * 12
+                var sampleIndex = ch
+                while sampleIndex < total {
+                    var x = data[sampleIndex]
+                    for band in 0..<6 {
+                        let k = stateBase + band * 2
+                        let z1 = state[k]
+                        let z2 = state[k + 1]
+                        let c = coefficients[band]
+                        let y = c.b0 * x + z1
+                        state[k] = c.b1 * x - c.a1 * y + z2
+                        state[k + 1] = c.b2 * x - c.a2 * y
+                        x = y
                     }
-                    state[k] = z1
-                    state[k + 1] = z2
+                    // Reserve headroom and prevent hard digital clipping after stacked boosts.
+                    x *= headroom
+                    let rawMagnitude = abs(x)
+                    if rawMagnitude > 0.98 {
+                        let limited = 0.98 + 0.02 * (1 - exp(-Double(rawMagnitude - 0.98) / 0.02))
+                        x = (x < 0 ? -1 : 1) * Float(min(limited, 1))
+                    }
+                    data[sampleIndex] = x
+                    let magnitude = abs(x)
+                    peak = max(peak, magnitude)
+                    sumSquares += Double(x * x)
+                    sampleCount += 1
+                    sampleIndex += stride
                 }
             }
-            var i = 0
-            while i < total {
-                sum += data[i] * data[i]
-                count += 1
-                i += 8
-            }
-            channel += stride
+            channelOffset += stride
         }
-        if count > 0 { AudioFX.level = (sum / Float(count)).squareRoot() }
+
+        guard sampleCount > 0 else { return }
+        let rms = Float(sqrt(sumSquares / Double(sampleCount)))
+        // Fast attack, slower release to avoid a nervous-looking visualizer.
+        let rmsFactor: Float = rms > smoothedRMS ? 0.55 : 0.12
+        let peakFactor: Float = peak > smoothedPeak ? 0.72 : 0.18
+        smoothedRMS += (rms - smoothedRMS) * rmsFactor
+        smoothedPeak += (peak - smoothedPeak) * peakFactor
+        AudioFX.level = smoothedRMS
+        AudioFX.peak = smoothedPeak
     }
 }

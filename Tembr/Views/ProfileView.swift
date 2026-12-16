@@ -80,7 +80,12 @@ struct ProfileView: View {
                         }
                         .buttonStyle(.plain)
 
-                        ProfileRow(icon: "sparkles", title: "Чат с нейросетью", note: "скоро")
+                        NavigationLink {
+                            LocalAIChatView()
+                        } label: {
+                            ProfileRow(icon: "sparkles", title: "Чат с нейросетью", note: "Qwen2.5")
+                        }
+                        .buttonStyle(.plain)
                     }
                     .background(t.surface, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
 
@@ -90,6 +95,7 @@ struct ProfileView: View {
                 }
                 .padding(16)
             }
+            .contentMargins(.bottom, 22, for: .scrollContent)
             .background(t.background)
             .toolbar(.hidden, for: .navigationBar)
             .navigationDestination(for: Artist.self) { ArtistView(artist: $0) }
@@ -311,6 +317,7 @@ struct UploadsView: View {
         }
         .listStyle(.plain)
         .scrollContentBackground(.hidden)
+        .contentMargins(.bottom, 22, for: .scrollContent)
         .background(t.background)
         .navigationTitle("Мои треки")
         .navigationBarTitleDisplayMode(.inline)

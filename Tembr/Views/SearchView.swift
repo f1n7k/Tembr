@@ -85,6 +85,7 @@ struct SearchView: View {
                 .padding(16)
             }
             .scrollDismissesKeyboard(.immediately)
+            .contentMargins(.bottom, 22, for: .scrollContent)
             .background(t.background)
             .toolbar(.hidden, for: .navigationBar)
             .navigationDestination(for: Artist.self) { ArtistView(artist: $0) }
