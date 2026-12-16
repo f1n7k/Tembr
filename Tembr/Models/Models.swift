@@ -1,0 +1,79 @@
+import Foundation
+
+enum MusicSource: String, Codable, CaseIterable, Hashable {
+    case audius, jamendo, soundcloud, archive, local
+
+    var title: String {
+        switch self {
+        case .audius: return "Audius"
+        case .jamendo: return "Jamendo"
+        case .soundcloud: return "SoundCloud"
+        case .archive: return "Internet Archive"
+        case .local: return "Мой файл"
+        }
+    }
+
+    static let remote: [MusicSource] = [.audius, .jamendo, .soundcloud, .archive]
+}
+
+enum FileLocations {
+    static var documents: URL {
+        FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
+    }
+    static var uploads: URL {
+        let url = documents.appendingPathComponent("Uploads", isDirectory: true)
+        try? FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)
+        return url
+    }
+}
+
+struct Track: Identifiable, Codable, Hashable {
+    var id: String
+    var source: MusicSource
+    var sourceID: String
+    var title: String
+    var artist: String
+    var artistID: String?
+    var album: String?
+    var artworkURL: URL?
+    var streamURL: URL?
+    var duration: Double
+    var genre: String
+    var localFileName: String?
+    var localArtworkName: String?
+
+    var artworkLocation: URL? {
+        if let n = localArtworkName { return FileLocations.uploads.appendingPathComponent(n) }
+        return artworkURL
+    }
+
+    var localFileURL: URL? {
+        guard let n = localFileName else { return nil }
+        return FileLocations.uploads.appendingPathComponent(n)
+    }
+}
+
+struct Artist: Identifiable, Codable, Hashable {
+    var source: MusicSource
+    var sourceID: String
+    var name: String
+    var avatarURL: URL?
+
+    var id: String { "\(source.rawValue):\(sourceID)" }
+}
+
+struct BannerItem: Identifiable, Codable, Hashable {
+    var title: String
+    var imageURL: URL?
+    var artist: Artist?
+
+    var id: String { artist?.id ?? title }
+}
+
+struct Playlist: Identifiable, Codable, Hashable {
+    var id = UUID()
+    var name: String
+    var details: String = ""
+    var tracks: [Track] = []
+    var createdAt = Date()
+}

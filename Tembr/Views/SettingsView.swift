@@ -11,57 +11,54 @@ struct SettingsView: View {
 
     var body: some View {
         let t = themes.current
-        NavigationStack {
-            List {
-                Section {
-                    LazyVGrid(columns: columns, spacing: 16) {
-                        ForEach(AppTheme.all) { theme in
-                            ThemeSwatch(theme: theme, selected: theme == t)
-                                .onTapGesture { themes.current = theme }
-                        }
+        List {
+            Section {
+                LazyVGrid(columns: columns, spacing: 16) {
+                    ForEach(AppTheme.all) { theme in
+                        ThemeSwatch(theme: theme, selected: theme == t)
+                            .onTapGesture { themes.current = theme }
                     }
-                    .padding(.vertical, 8)
-                } header: {
-                    Text("Тема").foregroundStyle(t.textSecondary)
                 }
-                .listRowBackground(t.surface)
+                .padding(.vertical, 8)
+            } header: {
+                Text("Тема").foregroundStyle(t.textSecondary)
+            }
+            .listRowBackground(t.surface)
 
-                Section {
-                    KeyRow(name: "Audius", key: $audiusKey)
-                    KeyRow(name: "Jamendo", key: $jamendoKey)
-                    KeyRow(name: "SoundCloud", key: $soundcloudKey)
-                    HStack {
-                        Text("Internet Archive")
-                            .foregroundStyle(t.textPrimary)
-                        Spacer()
-                        Text("ключ не нужен")
-                            .font(.system(size: 13))
-                            .foregroundStyle(t.textSecondary)
-                    }
-                } header: {
-                    Text("Музыкальные API").foregroundStyle(t.textSecondary)
-                } footer: {
-                    Text("Ключи хранятся только на этом телефоне.")
+            Section {
+                KeyRow(name: "Audius (необязательно)", key: $audiusKey)
+                KeyRow(name: "Jamendo", key: $jamendoKey)
+                KeyRow(name: "SoundCloud", key: $soundcloudKey)
+                HStack {
+                    Text("Internet Archive").foregroundStyle(t.textPrimary)
+                    Spacer()
+                    Text("ключ не нужен")
+                        .font(.system(size: 13))
                         .foregroundStyle(t.textSecondary)
                 }
-                .listRowBackground(t.surface)
-
-                Section {
-                    HStack {
-                        Text("Версия").foregroundStyle(t.textPrimary)
-                        Spacer()
-                        Text("0.1 · этап 1").foregroundStyle(t.textSecondary)
-                    }
-                } header: {
-                    Text("О приложении").foregroundStyle(t.textSecondary)
-                }
-                .listRowBackground(t.surface)
+            } header: {
+                Text("Музыкальные API").foregroundStyle(t.textSecondary)
+            } footer: {
+                Text("Ключи хранятся только на этом телефоне.")
+                    .foregroundStyle(t.textSecondary)
             }
-            .scrollContentBackground(.hidden)
-            .background(t.background)
-            .navigationTitle("Настройки")
-            .navigationBarTitleDisplayMode(.large)
+            .listRowBackground(t.surface)
+
+            Section {
+                HStack {
+                    Text("Версия").foregroundStyle(t.textPrimary)
+                    Spacer()
+                    Text("0.2").foregroundStyle(t.textSecondary)
+                }
+            } header: {
+                Text("О приложении").foregroundStyle(t.textSecondary)
+            }
+            .listRowBackground(t.surface)
         }
+        .scrollContentBackground(.hidden)
+        .background(t.background)
+        .navigationTitle("Настройки")
+        .navigationBarTitleDisplayMode(.inline)
     }
 }
 
@@ -75,8 +72,7 @@ struct ThemeSwatch: View {
                 Circle().fill(theme.background)
                 Circle()
                     .fill(LinearGradient(colors: [theme.accent, theme.accent2],
-                                         startPoint: .topLeading,
-                                         endPoint: .bottomTrailing))
+                                         startPoint: .topLeading, endPoint: .bottomTrailing))
                     .frame(width: 26, height: 26)
                 Circle().stroke(selected ? theme.accent : Color.gray.opacity(0.35),
                                 lineWidth: selected ? 3 : 1)

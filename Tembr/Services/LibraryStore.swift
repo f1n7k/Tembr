@@ -1,0 +1,164 @@
+import SwiftUI
+
+final class LibraryStore: ObservableObject {
+    @Published var liked: [Track] = [] { didSet { save() } }
+    @Published var disliked: [String] = [] { didSet { save() } }
+    @Published var playlists: [Playlist] = [] { didSet { save() } }
+    @Published var favoriteArtists: [Artist] = [] { didSet { save() } }
+    @Published var searchHistory: [String] = [] { didSet { save() } }
+    @Published var uploaded: [Track] = [] { didSet { save() } }
+    @Published var lyrics: [String: String] = [:] { didSet { save() } }
+    @Published var bannerItems: [BannerItem] = [] { didSet { save() } }
+
+    private var loading = true
+    private let fileURL = FileLocations.documents.appendingPathComponent("library.json")
+
+    private struct Snapshot: Codable {
+        var liked: [Track] = []
+        var disliked: [String] = []
+        var playlists: [Playlist] = []
+        var favoriteArtists: [Artist] = []
+        var searchHistory: [String] = []
+        var uploaded: [Track] = []
+        var lyrics: [String: String] = [:]
+        var bannerItems: [BannerItem] = []
+
+        init() {}
+
+        init(from decoder: Decoder) throws {
+            let c = try decoder.container(keyedBy: CodingKeys.self)
+            liked = try c.decodeIfPresent([Track].self, forKey: .liked) ?? []
+            disliked = try c.decodeIfPresent([String].self, forKey: .disliked) ?? []
+            playlists = try c.decodeIfPresent([Playlist].self, forKey: .playlists) ?? []
+            favoriteArtists = try c.decodeIfPresent([Artist].self, forKey: .favoriteArtists) ?? []
+            searchHistory = try c.decodeIfPresent([String].self, forKey: .searchHistory) ?? []
+            uploaded = try c.decodeIfPresent([Track].self, forKey: .uploaded) ?? []
+            lyrics = try c.decodeIfPresent([String: String].self, forKey: .lyrics) ?? [:]
+            bannerItems = try c.decodeIfPresent([BannerItem].self, forKey: .bannerItems) ?? []
+        }
+    }
+
+    init() {
+        load()
+        loading = false
+    }
+
+    private func load() {
+        guard let data = try? Data(contentsOf: fileURL),
+              let s = try? JSONDecoder().decode(Snapshot.self, from: data) else { return }
+        liked = s.liked
+        disliked = s.disliked
+        playlists = s.playlists
+        favoriteArtists = s.favoriteArtists
+        searchHistory = s.searchHistory
+        uploaded = s.uploaded
+        lyrics = s.lyrics
+        bannerItems = s.bannerItems
+    }
+
+    private func save() {
+        guard !loading else { return }
+        var s = Snapshot()
+        s.liked = liked
+        s.disliked = disliked
+        s.playlists = playlists
+        s.favoriteArtists = favoriteArtists
+        s.searchHistory = searchHistory
+        s.uploaded = uploaded
+        s.lyrics = lyrics
+        s.bannerItems = bannerItems
+        if let data = try? JSONEncoder().encode(s) {
+            try? data.write(to: fileURL, options: .atomic)
+        }
+    }
+
+    // MARK: Лайки
+
+    func isLiked(_ t: Track) -> Bool { liked.contains(where: { $0.id == t.id }) }
+
+    func toggleLike(_ t: Track) {
+        if let i = liked.firstIndex(where: { $0.id == t.id }) {
+            liked.remove(at: i)
+        } else {
+            liked.insert(t, at: 0)
+            disliked.removeAll(where: { $0 == t.id })
+        }
+    }
+
+    /// «Не нравится»: убрать из лайков и больше не предлагать в Резонансе
+    func dislike(_ t: Track) {
+        liked.removeAll(where: { $0.id == t.id })
+        if !disliked.contains(t.id) { disliked.append(t.id) }
+    }
+
+    // MARK: Плейлисты
+
+    @discardableResult
+    func createPlaylist(_ name: String) -> UUID {
+        let clean = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        let p = Playlist(name: clean.isEmpty ? "Новый плейлист" : clean)
+        playlists.append(p)
+        return p.id
+    }
+
+    func deletePlaylist(_ id: UUID) { playlists.removeAll(where: { $0.id == id }) }
+
+    func updatePlaylist(_ id: UUID, name: String, details: String) {
+        guard let i = playlists.firstIndex(where: { $0.id == id }) else { return }
+        let clean = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        if !clean.isEmpty { playlists[i].name = clean }
+        playlists[i].details = details
+    }
+
+    func add(_ t: Track, to id: UUID) {
+        guard let i = playlists.firstIndex(where: { $0.id == id }) else { return }
+        if !playlists[i].tracks.contains(where: { $0.id == t.id }) { playlists[i].tracks.append(t) }
+    }
+
+    func remove(trackIDs: [String], from id: UUID) {
+        guard let i = playlists.firstIndex(where: { $0.id == id }) else { return }
+        playlists[i].tracks.removeAll(where: { trackIDs.contains($0.id) })
+    }
+
+    func moveTracks(in id: UUID, from: IndexSet, to: Int) {
+        guard let i = playlists.firstIndex(where: { $0.id == id }) else { return }
+        playlists[i].tracks.move(fromOffsets: from, toOffset: to)
+    }
+
+    // MARK: Авторы
+
+    func isFavorite(_ a: Artist) -> Bool { favoriteArtists.contains(where: { $0.id == a.id }) }
+
+    func toggleFavorite(_ a: Artist) {
+        if let i = favoriteArtists.firstIndex(where: { $0.id == a.id }) {
+            favoriteArtists.remove(at: i)
+        } else {
+            favoriteArtists.insert(a, at: 0)
+        }
+    }
+
+    // MARK: История поиска
+
+    func addHistory(_ q: String) {
+        searchHistory.removeAll(where: { $0.lowercased() == q.lowercased() })
+        searchHistory.insert(q, at: 0)
+        if searchHistory.count > 50 { searchHistory = Array(searchHistory.prefix(50)) }
+    }
+
+    func removeHistory(_ q: String) { searchHistory.removeAll(where: { $0 == q }) }
+    func clearHistory() { searchHistory = [] }
+
+    // MARK: Свои треки
+
+    func addUploaded(_ t: Track) { uploaded.insert(t, at: 0) }
+
+    func deleteUploaded(_ t: Track) {
+        uploaded.removeAll(where: { $0.id == t.id })
+        liked.removeAll(where: { $0.id == t.id })
+        for i in playlists.indices { playlists[i].tracks.removeAll(where: { $0.id == t.id }) }
+        if let f = t.localFileURL { try? FileManager.default.removeItem(at: f) }
+        if let n = t.localArtworkName {
+            try? FileManager.default.removeItem(at: FileLocations.uploads.appendingPathComponent(n))
+        }
+    }
+}

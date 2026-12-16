@@ -1,17 +1,16 @@
 import SwiftUI
 
 enum AppTab: Int, CaseIterable, Identifiable {
-    case flow, search, library, profile, settings
+    case flow, search, library, profile
 
     var id: Int { rawValue }
 
     var title: String {
         switch self {
-        case .flow: return "Поток"
+        case .flow: return "Резонанс"
         case .search: return "Поиск"
         case .library: return "Моя музыка"
         case .profile: return "Профиль"
-        case .settings: return "Настройки"
         }
     }
 
@@ -21,14 +20,15 @@ enum AppTab: Int, CaseIterable, Identifiable {
         case .search: return "magnifyingglass"
         case .library: return "books.vertical.fill"
         case .profile: return "person.crop.circle.fill"
-        case .settings: return "gearshape.fill"
         }
     }
 }
 
 struct RootView: View {
     @EnvironmentObject var themes: ThemeManager
+    @EnvironmentObject var player: PlayerManager
     @State private var tab: AppTab = .flow
+    @State private var showPlayer = false
 
     var body: some View {
         let t = themes.current
@@ -41,7 +41,21 @@ struct RootView: View {
         }
         .background(t.background.ignoresSafeArea())
         .safeAreaInset(edge: .bottom, spacing: 0) {
-            TabBarView(selection: $tab)
+            VStack(spacing: 0) {
+                if player.current != nil {
+                    MiniPlayerView(onTap: { showPlayer = true })
+                        .padding(.horizontal, 10)
+                        .padding(.bottom, 6)
+                }
+                TabBarView(selection: $tab)
+            }
+        }
+        .sheet(isPresented: $showPlayer) { PlayerView() }
+        .onChange(of: tab) { _, _ in KeyboardDismisser.hide() }
+        .onAppear {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) {
+                KeyboardDismisser.shared.install()
+            }
         }
     }
 
@@ -52,7 +66,6 @@ struct RootView: View {
         case .search: SearchView()
         case .library: LibraryView()
         case .profile: ProfileView()
-        case .settings: SettingsView()
         }
     }
 }
@@ -89,7 +102,6 @@ struct TabBarView: View {
     }
 }
 
-/// Общий заголовок экрана
 struct ScreenTitle: View {
     @EnvironmentObject var themes: ThemeManager
     let text: String

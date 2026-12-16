@@ -1,10 +1,9 @@
 import SwiftUI
 
-/// Светящаяся волна Резонанса: несколько полупрозрачных лент с градиентом и свечением.
-/// `level` (0...1) задаёт амплитуду. Позже сюда подставим реальную громкость трека.
+/// Волна Резонанса: много тонких светящихся линий, которые сходятся в узлах и расходятся лентой.
 struct ResonanceWave: View {
     var colors: [Color]
-    var level: CGFloat = 0.5
+    var level: CGFloat = 0.6
     var isActive: Bool = true
 
     @Environment(\.scenePhase) private var scenePhase
@@ -14,75 +13,59 @@ struct ResonanceWave: View {
         TimelineView(.animation(minimumInterval: 1.0 / 30.0, paused: paused)) { timeline in
             let t = timeline.date.timeIntervalSinceReferenceDate
             ZStack {
-                WaveLayer(time: t, level: level, colors: colors)
-                    .blur(radius: 14)
-                    .opacity(0.85)
-                WaveLayer(time: t, level: level, colors: colors)
+                WaveLines(time: t, level: level, colors: colors, lines: 14, lineWidth: 4.0)
+                    .blur(radius: 10)
+                    .opacity(0.7)
+                WaveLines(time: t, level: level, colors: colors, lines: 14, lineWidth: 1.3)
             }
         }
         .allowsHitTesting(false)
     }
 }
 
-private struct WaveLayer: View {
+private struct WaveLines: View {
     let time: Double
     let level: CGFloat
     let colors: [Color]
+    let lines: Int
+    let lineWidth: CGFloat
 
     var body: some View {
         Canvas { ctx, size in
-            let midY = size.height / 2
-            let steps = 90
-            let gradient = Gradient(colors: colors)
-            let start = CGPoint(x: 0, y: midY)
-            let end = CGPoint(x: size.width, y: midY)
+            ctx.blendMode = .plusLighter
+            let h = Double(size.height)
+            let midY = h / 2.0
+            let shading = GraphicsContext.Shading.linearGradient(
+                Gradient(colors: colors),
+                startPoint: CGPoint(x: 0, y: midY),
+                endPoint: CGPoint(x: Double(size.width), y: midY)
+            )
+            let steps = 80
+            let lv = Double(level)
+            let p1 = time * 2.4
+            let p2 = time * 1.7 + 1.3
 
-            for layer in 0..<3 {
-                let l = Double(layer)
-                let phase = time * (0.55 + l * 0.22) + l * 1.7
-                let amp = size.height * 0.30 * level * CGFloat(1.0 - l * 0.22)
-
-                var upper = Path()
-                var lower = Path()
-                var points: [(CGFloat, CGFloat, CGFloat)] = []
-
+            for i in 0..<lines {
+                let f = Double(i) / Double(max(lines - 1, 1))
+                var path = Path()
                 for s in 0...steps {
                     let nx = Double(s) / Double(steps)
-                    let x = size.width * CGFloat(nx)
-                    let env = pow(sin(nx * Double.pi), 0.6)
-                    let a = sin(nx * 2.0 * Double.pi * 1.2 + phase)
-                    let b = sin(nx * 2.0 * Double.pi * 1.35 + phase * 1.25 + 0.9)
-                    let yA = midY + amp * CGFloat(env * a)
-                    let yB = midY + amp * 0.8 * CGFloat(env * b)
-                    points.append((x, yA, yB))
-                }
-
-                for (i, p) in points.enumerated() {
-                    if i == 0 {
-                        upper.move(to: CGPoint(x: p.0, y: p.1))
-                        lower.move(to: CGPoint(x: p.0, y: p.2))
+                    let env = pow(sin(nx * Double.pi), 0.8)
+                    let w1 = sin(nx * 7.0 + p1)
+                    let w2 = sin(nx * 3.6 - p2 + f * 1.8)
+                    let pulse = 0.75 + 0.25 * sin(time * 3.2 + nx * 5.0)
+                    let v = (1.0 - f) * w1 + f * w2
+                    let y = midY + h * 0.42 * lv * env * pulse * v
+                    let x = Double(size.width) * nx
+                    if s == 0 {
+                        path.move(to: CGPoint(x: x, y: y))
                     } else {
-                        upper.addLine(to: CGPoint(x: p.0, y: p.1))
-                        lower.addLine(to: CGPoint(x: p.0, y: p.2))
+                        path.addLine(to: CGPoint(x: x, y: y))
                     }
                 }
-
-                var ribbon = upper
-                for p in points.reversed() {
-                    ribbon.addLine(to: CGPoint(x: p.0, y: p.2))
-                }
-                ribbon.closeSubpath()
-
-                ctx.fill(ribbon,
-                         with: .linearGradient(gradient, startPoint: start, endPoint: end))
-                ctx.opacity = 0.9
-                ctx.stroke(upper,
-                           with: .linearGradient(gradient, startPoint: start, endPoint: end),
-                           lineWidth: 1.6)
-                ctx.stroke(lower,
-                           with: .linearGradient(gradient, startPoint: start, endPoint: end),
-                           lineWidth: 1.0)
-                ctx.opacity = 1.0
+                let edge = 1.0 - abs(f - 0.5) * 2.0
+                ctx.opacity = 0.35 + 0.65 * edge
+                ctx.stroke(path, with: shading, lineWidth: lineWidth)
             }
         }
     }
