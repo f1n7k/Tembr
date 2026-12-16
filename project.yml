@@ -1,5 +1,6 @@
 name: Tembr
 options:
+  developmentLanguage: ru
   bundleIdPrefix: com.tembr
   deploymentTarget:
     iOS: "17.0"
@@ -19,6 +20,8 @@ targets:
       path: Tembr/Info.plist
       properties:
         CFBundleDisplayName: Тембр
+        CFBundleDevelopmentRegion: ru
+        CFBundleLocalizations: [ru]
         UILaunchScreen: {}
         UIBackgroundModes:
           - audio

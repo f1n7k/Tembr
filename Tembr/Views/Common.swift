@@ -76,6 +76,7 @@ struct TrackRow: View {
     @EnvironmentObject var themes: ThemeManager
     @EnvironmentObject var store: LibraryStore
     @EnvironmentObject var player: PlayerManager
+    @EnvironmentObject var downloads: DownloadManager
 
     let track: Track
     let queue: [Track]
@@ -107,6 +108,13 @@ struct TrackRow: View {
                             .lineLimit(1)
                     }
                     Spacer(minLength: 0)
+                    if downloads.isDownloading(track) {
+                        ProgressView()
+                    } else if downloads.isDownloaded(track) {
+                        Image(systemName: "arrow.down.circle.fill")
+                            .font(.system(size: 13))
+                            .foregroundStyle(t.accent)
+                    }
                 }
                 .contentShape(Rectangle())
             }
@@ -118,6 +126,17 @@ struct TrackRow: View {
                 } label: {
                     Label(liked ? "Убрать из «Мне нравится»" : "Мне нравится",
                           systemImage: liked ? "heart.slash" : "heart")
+                }
+                if track.source != .local {
+                    if downloads.isDownloaded(track) || downloads.isDownloading(track) {
+                        Button(role: .destructive) { downloads.delete([track]) } label: {
+                            Label("Удалить из скачанного", systemImage: "trash")
+                        }
+                    } else {
+                        Button { downloads.download([track]) } label: {
+                            Label("Скачать", systemImage: "arrow.down.circle")
+                        }
+                    }
                 }
                 Button { showPlaylists = true } label: {
                     Label("Добавить в плейлист", systemImage: "text.badge.plus")

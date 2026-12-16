@@ -164,6 +164,7 @@ struct LikedView: View {
                             .background(t.surfaceHigh, in: Circle())
                     }
                     .disabled(shown.isEmpty)
+                    DownloadAllButton(tracks: shown)
                 }
                 GenreFilterBar(tracks: store.liked, selection: $genre)
                 if shown.isEmpty {
@@ -180,6 +181,7 @@ struct LikedView: View {
                 }
             }
             .padding(16)
+            .frame(maxWidth: .infinity, alignment: .leading)
         }
         .background(t.background)
         .navigationTitle("Мне нравится")
@@ -256,6 +258,7 @@ struct PlaylistView: View {
                             }
                             .buttonStyle(.plain)
                             .disabled(shown.isEmpty)
+                            DownloadAllButton(tracks: p.tracks)
                             Menu {
                                 Picker("Сортировка", selection: $sort) {
                                     ForEach(PlaylistSort.allCases, id: \.self) { s in
@@ -269,6 +272,7 @@ struct PlaylistView: View {
                                     .padding(.horizontal, 14)
                                     .padding(.vertical, 12)
                                     .background(t.surfaceHigh, in: Capsule())
+                                    .lineLimit(1)
                             }
                         }
                         GenreFilterBar(tracks: p.tracks, selection: $genre)

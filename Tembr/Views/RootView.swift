@@ -27,6 +27,8 @@ enum AppTab: Int, CaseIterable, Identifiable {
 struct RootView: View {
     @EnvironmentObject var themes: ThemeManager
     @EnvironmentObject var player: PlayerManager
+    @EnvironmentObject var store: LibraryStore
+    @EnvironmentObject var downloads: DownloadManager
     @State var tab: AppTab = .flow
     @State var showPlayer = false
 
@@ -52,7 +54,12 @@ struct RootView: View {
         }
         .sheet(isPresented: $showPlayer) { PlayerView() }
         .onChange(of: tab) { _, _ in KeyboardDismisser.hide() }
+        .onChange(of: store.liked.map { $0.id }) { old, new in
+            let added = Set(new).subtracting(old)
+            downloads.autoDownload(store.liked.filter { added.contains($0.id) })
+        }
         .onAppear {
+            downloads.autoDownload(store.liked)
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) {
                 KeyboardDismisser.shared.install()
             }

@@ -113,6 +113,7 @@ enum MusicHub {
     // MARK: Воспроизведение
 
     static func playableURL(for t: Track) async throws -> URL {
+        if let f = FileLocations.downloadedAudio(t.id) { return f }
         if t.source == .local {
             guard let f = t.localFileURL, FileManager.default.fileExists(atPath: f.path) else {
                 throw ProviderError.noStream

@@ -428,6 +428,7 @@ struct ArtistView: View {
                 }
             }
             .padding(16)
+            .frame(maxWidth: .infinity)
         }
         .scrollDismissesKeyboard(.immediately)
         .background(t.background)

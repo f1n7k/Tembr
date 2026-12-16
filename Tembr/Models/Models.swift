@@ -44,6 +44,8 @@ struct Track: Identifiable, Codable, Hashable {
 
     var artworkLocation: URL? {
         if let n = localArtworkName { return FileLocations.uploads.appendingPathComponent(n) }
+        let saved = FileLocations.downloadedArtwork(id)
+        if FileManager.default.fileExists(atPath: saved.path) { return saved }
         return artworkURL
     }
 

@@ -3,6 +3,10 @@ import SwiftUI
 struct SettingsView: View {
     @EnvironmentObject var themes: ThemeManager
 
+    @EnvironmentObject var store: LibraryStore
+    @EnvironmentObject var downloads: DownloadManager
+    @AppStorage(DownloadManager.autoKey) var autoDownload = false
+
     @AppStorage("apikey.audius") private var audiusKey = ""
     @AppStorage("apikey.jamendo") private var jamendoKey = ""
     @AppStorage("apikey.soundcloud") private var soundcloudKey = ""
@@ -22,6 +26,26 @@ struct SettingsView: View {
                 .padding(.vertical, 8)
             } header: {
                 Text("Тема").foregroundStyle(t.textSecondary)
+            }
+            .listRowBackground(t.surface)
+
+            Section {
+                Toggle("Скачивать лайки автоматически", isOn: $autoDownload)
+                    .foregroundStyle(t.textPrimary)
+                    .onChange(of: autoDownload) { _, on in
+                        if on { downloads.download(store.liked) }
+                    }
+                NavigationLink {
+                    DownloadsView()
+                } label: {
+                    HStack {
+                        Text("Скачанное").foregroundStyle(t.textPrimary)
+                        Spacer()
+                        Text(downloads.sizeText).foregroundStyle(t.textSecondary)
+                    }
+                }
+            } header: {
+                Text("Офлайн").foregroundStyle(t.textSecondary)
             }
             .listRowBackground(t.surface)
 
@@ -48,7 +72,7 @@ struct SettingsView: View {
                 HStack {
                     Text("Версия").foregroundStyle(t.textPrimary)
                     Spacer()
-                    Text("0.2").foregroundStyle(t.textSecondary)
+                    Text("0.3").foregroundStyle(t.textSecondary)
                 }
             } header: {
                 Text("О приложении").foregroundStyle(t.textSecondary)

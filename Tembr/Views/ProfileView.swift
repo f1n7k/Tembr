@@ -75,6 +75,11 @@ struct ProfileView: View {
                         }
                         .buttonStyle(.plain)
 
+                        NavigationLink { DownloadsView() } label: {
+                            ProfileRow(icon: "arrow.down.circle.fill", title: "Скачанное", note: "")
+                        }
+                        .buttonStyle(.plain)
+
                         ProfileRow(icon: "sparkles", title: "Чат с нейросетью", note: "скоро")
                     }
                     .background(t.surface, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
