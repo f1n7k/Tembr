@@ -27,3 +27,5 @@
 
 ## Build
 Run `xcodegen generate`, then build the `Tembr` scheme with Xcode 16+ on macOS. Swift Package Manager resolves LocalLLMClient 0.5.0 and its llama.cpp backend.
+
+The GitHub Actions workflow enables `IDEPackageEnablePrebuilts` before building. This is the setting recommended by LocalLLMClient 0.5.0 release notes for Xcode 16.4+ to support its Swift macros.
