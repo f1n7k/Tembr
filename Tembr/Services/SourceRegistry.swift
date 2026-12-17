@@ -83,7 +83,7 @@ struct SourceRegistryItem: Identifiable, Codable, Hashable {
             result.append(SourceRegistryItem(id: item.0, name: item.1, summary: item.2,
                                              websiteURL: url, adapterKind: .embeddedBrowser,
                                              capabilities: [.browser], requiresAuthorization: item.0 == "spotify",
-                                             enabled: false, priority: result.count + index,
+                                             enabled: false, priority: 8 + index,
                                              isBuiltIn: true, lastChecked: nil, isAvailable: nil))
         }
         return result
@@ -222,7 +222,7 @@ final class SourceRegistry: ObservableObject {
             let item = SourceRegistryItem(id: entry.id, name: entry.name, summary: entry.summary,
                                           websiteURL: entry.websiteURL, adapterKind: entry.adapterKind,
                                           capabilities: entry.capabilities, requiresAuthorization: entry.requiresAuthorization,
-                                          enabled: false, priority: entry.priority ?? items.count, isBuiltIn: false,
+                                          enabled: false, priority: items.count + (entry.priority ?? 0), isBuiltIn: false,
                                           lastChecked: nil, isAvailable: nil)
             if let index = items.firstIndex(where: { $0.id == item.id }) {
                 items[index].name = item.name
@@ -230,7 +230,7 @@ final class SourceRegistry: ObservableObject {
                 items[index].websiteURL = item.websiteURL
                 items[index].capabilities = item.capabilities
                 items[index].requiresAuthorization = item.requiresAuthorization
-                items[index].priority = entry.priority ?? items[index].priority
+                items[index].priority = 8 + (entry.priority ?? index)
             } else {
                 items.append(item)
             }
