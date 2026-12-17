@@ -63,38 +63,17 @@ enum MusicHub {
     }
 
     static func tracks(_ s: MusicSource, _ q: String) async throws -> [Track] {
-        switch s {
-        case .audius: return try await AudiusAPI.searchTracks(q)
-        case .jamendo: return try await JamendoAPI.searchTracks(q)
-        case .soundcloud: return try await SoundCloudAPI.searchTracks(q)
-        case .archive: return try await ArchiveAPI.searchTracks(q)
-        case .openverse: return try await OpenAPI.openverse(q)
-        case .itunes: return try await OpenAPI.itunes(q)
-        case .deezer: return try await DeezerAPI.search(q)
-        case .radio: return try await RadioAPI.search(q)
-        case .local: return []
-        }
+        try await BuiltInMusicSourceAdapter(source: s).searchTracks(q)
     }
 
     static func artists(_ s: MusicSource, _ q: String) async throws -> [Artist] {
-        switch s {
-        case .audius: return try await AudiusAPI.searchArtists(q)
-        case .jamendo: return try await JamendoAPI.searchArtists(q)
-        case .soundcloud: return try await SoundCloudAPI.searchArtists(q)
-        case .archive, .openverse, .itunes, .deezer, .radio, .local: return []
-        }
+        try await BuiltInMusicSourceAdapter(source: s).searchArtists(q)
     }
 
     // MARK: Авторы
 
     static func artistTracks(_ a: Artist) async throws -> [Track] {
-        switch a.source {
-        case .audius: return try await AudiusAPI.artistTracks(a.sourceID)
-        case .jamendo: return try await JamendoAPI.artistTracks(a.sourceID)
-        case .soundcloud: return try await SoundCloudAPI.artistTracks(a.sourceID)
-        case .archive: return try await ArchiveAPI.searchTracks(a.sourceID, creator: true)
-        case .openverse, .itunes, .deezer, .radio, .local: return []
-        }
+        try await BuiltInMusicSourceAdapter(source: a.source).artistTracks(a)
     }
 
     /// Треки автора со всех сервисов, где нашёлся автор с таким же именем.
