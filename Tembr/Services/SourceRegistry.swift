@@ -38,8 +38,20 @@ struct SourceRegistryItem: Identifiable, Codable, Hashable {
             (.radio, "Каталог интернет-радиостанций", [.search, .metadata, .playback], false)
         ]
         var result = api.enumerated().map { index, item in
-            SourceRegistryItem(id: item.0.rawValue, name: item.0.title, summary: item.1,
-                               websiteURL: nil, adapterKind: SourceAdapterKind(rawValue: item.0.rawValue)!,
+            let baseURL: URL?
+            switch item.0 {
+            case .audius: baseURL = URL(string: "https://api.audius.co")
+            case .jamendo: baseURL = URL(string: "https://api.jamendo.com")
+            case .soundcloud: baseURL = URL(string: "https://api.soundcloud.com")
+            case .archive: baseURL = URL(string: "https://archive.org")
+            case .openverse: baseURL = URL(string: "https://api.openverse.org")
+            case .itunes: baseURL = URL(string: "https://itunes.apple.com")
+            case .deezer: baseURL = URL(string: "https://api.deezer.com")
+            case .radio: baseURL = URL(string: "https://de1.api.radio-browser.info")
+            case .local: baseURL = nil
+            }
+            return SourceRegistryItem(id: item.0.rawValue, name: item.0.title, summary: item.1,
+                               websiteURL: baseURL, adapterKind: SourceAdapterKind(rawValue: item.0.rawValue)!,
                                capabilities: item.2, requiresAuthorization: item.3,
                                enabled: item.0.isEnabled, priority: index, isBuiltIn: true,
                                lastChecked: nil, isAvailable: nil)
