@@ -11,6 +11,7 @@ struct FlowView: View {
     let isActive: Bool
     let miniPlayerNamespace: Namespace.ID
     let onPlayerTap: () -> Void
+    let onMiniPlayerSwipeStateChange: (Bool) -> Void
     @State var showInfo = false
     @State private var pendingShakeRefresh = false
     @StateObject private var shakeDetector = ShakeDetector()
@@ -149,7 +150,8 @@ struct FlowView: View {
                 .accessibilityLabel(player.isPlaying ? "Пауза" : "Воспроизвести")
 
                 if player.current != nil && isActive {
-                    MiniPlayerView(onTap: onPlayerTap, namespace: miniPlayerNamespace)
+                    MiniPlayerView(onTap: onPlayerTap, namespace: miniPlayerNamespace,
+                                   onHorizontalSwipeStateChange: onMiniPlayerSwipeStateChange)
                         .padding(.horizontal, 2)
                         .transition(.asymmetric(insertion: .scale.combined(with: .opacity), removal: .opacity))
                 } else if resonance.loading {
