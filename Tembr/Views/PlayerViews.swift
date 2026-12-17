@@ -7,6 +7,7 @@ struct MiniPlayerView: View {
     let onTap: () -> Void
     let namespace: Namespace.ID
     var onHorizontalSwipeStateChange: (Bool) -> Void = { _ in }
+    @State private var horizontalSwipeActive = false
 
     var body: some View {
         let t = themes.current
@@ -59,8 +60,10 @@ struct MiniPlayerView: View {
             .contentShape(Capsule())
             .highPriorityGesture(DragGesture(minimumDistance: 24)
                 .onChanged { value in
-                    if abs(value.translation.width) > 12,
+                    if !horizontalSwipeActive,
+                       abs(value.translation.width) > 12,
                        abs(value.translation.width) > abs(value.translation.height) * 1.2 {
+                        horizontalSwipeActive = true
                         onHorizontalSwipeStateChange(true)
                     }
                 }
@@ -70,8 +73,11 @@ struct MiniPlayerView: View {
                     if isHorizontal {
                         if value.translation.width < 0 { player.next() } else { player.previous() }
                     }
-                    DispatchQueue.main.async {
-                        onHorizontalSwipeStateChange(false)
+                    if horizontalSwipeActive {
+                        horizontalSwipeActive = false
+                        DispatchQueue.main.async {
+                            onHorizontalSwipeStateChange(false)
+                        }
                     }
                 })
         }
