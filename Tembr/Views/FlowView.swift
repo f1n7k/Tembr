@@ -35,7 +35,6 @@ struct FlowView: View {
                     .frame(maxWidth: .infinity)
                 }
             }
-            .contentMargins(.bottom, 22, for: .scrollContent)
             .background(t.background)
             .toolbar(.hidden, for: .navigationBar)
             .navigationDestination(for: Artist.self) { ArtistView(artist: $0) }
@@ -155,6 +154,25 @@ struct FlowView: View {
                 .background(t.surface.opacity(0.82), in: RoundedRectangle(cornerRadius: 18))
 
                 if !resonance.tracks.isEmpty { buttons(t) }
+                if resonance.hasMore {
+                    Button {
+                        resonance.loadMore()
+                    } label: {
+                        if resonance.loadingMore {
+                            ProgressView().tint(accent)
+                        } else {
+                            Label("Ещё рекомендации", systemImage: "plus.circle")
+                                .font(.system(size: 14, weight: .semibold))
+                                .foregroundStyle(t.textPrimary)
+                        }
+                    }
+                    .disabled(resonance.loadingMore || resonance.loading)
+                    .padding(.vertical, 8)
+                }
+                if let message = resonance.errorMessage {
+                    Text(message).font(.system(size: 12)).foregroundStyle(t.textSecondary)
+                        .multilineTextAlignment(.center)
+                }
                 Spacer(minLength: 12)
             }
             .padding(.horizontal, 8)
@@ -191,13 +209,14 @@ struct FlowView: View {
             Button {
                 resonance.refresh(store: store)
             } label: {
-                Label("Обновить", systemImage: "arrow.clockwise")
+                Label(resonance.loading ? "Обновляю…" : "Обновить", systemImage: "arrow.clockwise")
                     .font(.system(size: 16, weight: .semibold))
                     .foregroundStyle(t.textPrimary)
                     .padding(.horizontal, 20)
                     .padding(.vertical, 12)
-                    .background(t.surfaceHigh, in: Capsule())
+                     .background(t.surfaceHigh, in: Capsule())
             }
+            .disabled(resonance.loading)
         }
     }
 }
@@ -215,7 +234,7 @@ struct ResonanceInfoSheet: View {
                 Group {
                     Text("Резонанс собирает подборку под твой вкус. Чтобы он заработал, лайкни несколько треков или добавь авторов в избранное (звёздочка на странице автора).")
                     Text("Он смотрит на последние 500 лайков и на любимых авторов. Избранные авторы весят больше, чем отдельные лайки.")
-                    Text("В подборку попадают треки самых близких тебе авторов и популярное на Audius в твоём главном жанре, до 40 треков.")
+                    Text("В подборку попадают треки любимых исполнителей, похожие по жанрам рекомендации и доступные новинки источников. Подборку можно обновлять и пополнять следующими порциями.")
                     Text("Уже лайкнутое и отмеченное «не нравится» не предлагается. Подборка обновляется, когда меняются лайки или избранное, и по кнопке «Обновить».")
                 }
                 .font(.system(size: 15))
