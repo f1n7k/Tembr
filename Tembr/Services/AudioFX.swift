@@ -66,9 +66,9 @@ enum AudioFX {
                     let c = Unmanaged<TapContext>.fromOpaque(MTAudioProcessingTapGetStorage(tap)).takeUnretainedValue()
                     c.process(UnsafeMutableAudioBufferListPointer(buffers))
                 })
-            var tap: Unmanaged<MTAudioProcessingTap>?
+            var tap: MTAudioProcessingTap?
             let status = MTAudioProcessingTapCreate(kCFAllocatorDefault, &callbacks, kMTAudioProcessingTapCreationFlag_PostEffects, &tap)
-            guard status == noErr, let created = tap?.takeRetainedValue() else {
+            guard status == noErr, let created = tap else {
                 if let info = callbacks.clientInfo { Unmanaged<TapContext>.fromOpaque(info).release() }
                 return
             }
