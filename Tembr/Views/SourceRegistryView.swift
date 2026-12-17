@@ -62,10 +62,8 @@ struct SourceRegistryView: View {
                 }
                 .onMove(perform: registry.move)
                 .onDelete { offsets in
-                    for index in offsets {
-                        let item = registry.items[index]
-                        registry.remove(item.id)
-                    }
+                    let ids = offsets.map { registry.items[$0].id }
+                    ids.forEach(registry.remove)
                 }
             } header: {
                 Text("Источники и приоритет поиска")
