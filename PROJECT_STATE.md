@@ -34,10 +34,10 @@
 - A supported official YouTube Music API integration.
 - Lawful download/import integration from Hitmo or DriveMusic; those remain browser-only until a clearly permitted download flow is established.
 - Source adapter implementations for newly added third-party APIs beyond the existing providers.
-- Dedicated automated unit-test target and device-level runtime testing.
-- Full safe-area and gesture regression testing on physical iPhones.
+- The new EQ interaction unit tests have been added to the XcodeGen test target and CI workflow, but their first run is still pending.
+- Device-level runtime testing and full safe-area/gesture regression testing on physical iPhones.
 
 ## Verification
-- Stage 7 changes have been committed to `main`; GitHub Actions workflows were triggered by the pushes.
-- The latest Stage 7 source has not yet been confirmed by a completed successful build. Do not distribute an IPA until a final Actions run succeeds and its artifact is verified.
+- Stage 7 changes and the unit-test target have been committed to `main`; GitHub Actions workflows were triggered by the pushes.
+- The latest Stage 7 source and tests have not yet been confirmed by a completed successful build. Do not distribute an IPA until a final Actions run succeeds and its artifact is verified.
 - No physical iPhone runtime test has been performed for Stage 7.
