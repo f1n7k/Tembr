@@ -52,7 +52,15 @@ struct SourceRegistryItem: Identifiable, Codable, Hashable {
             ("drivemusic", "DriveMusic", "Только пользовательская навигация в браузере; загрузка доступна лишь при явном разрешении правообладателя.")
         ]
         for (index, item) in browserOnly.enumerated() {
-            let url = URL(string: "https://\(item.0 == "youtube-music" ? "music.youtube.com" : item.0 == "drivemusic" ? "drivemusic.com" : item.0 + ".com")")
+            let host: String
+            switch item.0 {
+            case "spotify": host = "open.spotify.com"
+            case "youtube": host = "www.youtube.com"
+            case "youtube-music": host = "music.youtube.com"
+            case "hitmo": host = "hitmo.me"
+            default: host = "drivemusic.com"
+            }
+            let url = URL(string: "https://\(host)")
             result.append(SourceRegistryItem(id: item.0, name: item.1, summary: item.2,
                                              websiteURL: url, adapterKind: .embeddedBrowser,
                                              capabilities: [.browser], requiresAuthorization: item.0 == "spotify",
@@ -211,11 +219,12 @@ final class SourceRegistry: ObservableObject {
         guard let url, url.scheme?.lowercased() == "https",
               let host = url.host?.lowercased(), host.contains("."),
               !host.hasSuffix(".local"), host != "localhost",
+              !host.split(separator: ".").allSatisfy({ Int($0) != nil }),
               url.user == nil, url.password == nil else { return false }
         return true
     }
 
-    private static func baseURL(for source: MusicSource?) -> URL? {
+    static func baseURL(for source: MusicSource?) -> URL? {
         guard let source else { return nil }
         switch source {
         case .audius: return URL(string: "https://api.audius.co")
@@ -286,9 +295,7 @@ struct BuiltInMusicSourceAdapter: MusicSourceAdapter {
     }
 
     func checkAvailability() async throws -> Bool {
-        guard let url = SourceRegistry.shared.items.first(where: { $0.id == source.rawValue })?.websiteURL else {
-            return false
-        }
+        guard let url = SourceRegistry.baseURL(for: source) else { return false }
         var request = URLRequest(url: url)
         request.httpMethod = "HEAD"
         request.timeoutInterval = 10
