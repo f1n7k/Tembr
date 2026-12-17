@@ -34,7 +34,7 @@ enum MusicSource: String, Codable, CaseIterable, Hashable {
     }
 
     var isEnabled: Bool { !UserDefaults.standard.bool(forKey: "api.off." + rawValue) }
-    static var enabled: [MusicSource] { remote.filter { $0.isEnabled } }
+    static var enabled: [MusicSource] { SourceRegistry.shared.orderedMusicSources.filter { $0.isEnabled } }
     var canDownload: Bool { ![.local, .itunes, .deezer, .radio].contains(self) }
 }
 
