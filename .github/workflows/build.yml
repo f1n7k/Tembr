@@ -37,6 +37,18 @@ jobs:
             -skipMacroValidation \
             build
 
+      - name: Run unit tests
+        run: |
+          xcodebuild -quiet \\
+            -project Tembr.xcodeproj \\
+            -scheme Tembr \\
+            -configuration Debug \\
+            -destination 'platform=iOS Simulator,name=iPhone 17' \\
+            -derivedDataPath build \\
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO \\
+            -skipMacroValidation \\
+            test
+
       - name: Package IPA
         run: |
           mkdir -p Payload
