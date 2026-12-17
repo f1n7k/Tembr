@@ -18,7 +18,6 @@ struct APISettingsView: View {
             .listRowBackground(t.surface)
         }
         .scrollContentBackground(.hidden)
-        .contentMargins(.bottom, 22, for: .scrollContent)
         .background(t.background)
         .navigationTitle("Музыкальные API")
         .navigationBarTitleDisplayMode(.inline)
@@ -59,7 +58,7 @@ struct SourceToggle: View {
             .foregroundStyle(themes.current.textPrimary)
             .onAppear { on = source.isEnabled }
             .onChange(of: on) { _, value in
-                UserDefaults.standard.set(!value, forKey: "api.off." + source.rawValue)
+                SourceRegistry.shared.setEnabled(value, for: source.rawValue)
             }
     }
 }
@@ -86,6 +85,7 @@ struct SoundAndBackupSections: View {
         .listRowBackground(t.surface)
 
         Section {
+            NavigationLink("Реестр источников") { SourceRegistryView() }
             NavigationLink("Музыкальные API") { APISettingsView() }
             ShareLink(item: store.backupURL) {
                 Text("Экспортировать библиотеку")
