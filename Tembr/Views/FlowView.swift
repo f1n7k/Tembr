@@ -216,7 +216,6 @@ struct FlowView: View {
                     .padding(.vertical, 12)
                      .background(t.surfaceHigh, in: Capsule())
             }
-            .disabled(resonance.loading)
         }
     }
 }
