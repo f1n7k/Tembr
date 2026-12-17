@@ -57,8 +57,8 @@ struct SourceRegistryItem: Identifiable, Codable, Hashable {
             case "spotify": host = "open.spotify.com"
             case "youtube": host = "www.youtube.com"
             case "youtube-music": host = "music.youtube.com"
-            case "hitmo": host = "hitmo.me"
-            default: host = "drivemusic.com"
+            case "hitmo": host = "rus.hitmos.fm"
+            default: host = "ru.drivemusic.me"
             }
             let url = URL(string: "https://\(host)")
             result.append(SourceRegistryItem(id: item.0, name: item.1, summary: item.2,
