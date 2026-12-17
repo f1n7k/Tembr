@@ -29,6 +29,21 @@ struct FlowView: View {
                                 TrackRow(track: track, queue: resonance.tracks, showSource: true)
                             }
                         }
+                        if resonance.hasMore {
+                            Button {
+                                resonance.loadMore()
+                            } label: {
+                                if resonance.loadingMore {
+                                    ProgressView().tint(t.accent)
+                                } else {
+                                    Label("Ещё рекомендации", systemImage: "plus.circle")
+                                        .font(.system(size: 14, weight: .semibold))
+                                        .foregroundStyle(t.textPrimary)
+                                }
+                            }
+                            .disabled(resonance.loadingMore || resonance.loading)
+                            .padding(.vertical, 14)
+                        }
                     }
                     .padding(.horizontal, 16)
                     .padding(.bottom, resonance.tracks.isEmpty ? 0 : 16)
@@ -154,21 +169,6 @@ struct FlowView: View {
                 .background(t.surface.opacity(0.82), in: RoundedRectangle(cornerRadius: 18))
 
                 if !resonance.tracks.isEmpty { buttons(t) }
-                if resonance.hasMore {
-                    Button {
-                        resonance.loadMore()
-                    } label: {
-                        if resonance.loadingMore {
-                            ProgressView().tint(accent)
-                        } else {
-                            Label("Ещё рекомендации", systemImage: "plus.circle")
-                                .font(.system(size: 14, weight: .semibold))
-                                .foregroundStyle(t.textPrimary)
-                        }
-                    }
-                    .disabled(resonance.loadingMore || resonance.loading)
-                    .padding(.vertical, 8)
-                }
                 if let message = resonance.errorMessage {
                     Text(message).font(.system(size: 12)).foregroundStyle(t.textSecondary)
                         .multilineTextAlignment(.center)
