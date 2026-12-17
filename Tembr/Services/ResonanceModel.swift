@@ -43,7 +43,7 @@ final class ResonanceModel: ObservableObject {
 
         let liked = Array(store.liked.prefix(500))
         let favorites = store.favoriteArtists
-        let blocked = Set(store.liked.map(\\.id)).union(store.disliked)
+        let blocked = Set(store.liked.map(\.id)).union(store.disliked)
         guard !liked.isEmpty || !favorites.isEmpty else {
             tracks = []
             candidates = []
@@ -121,7 +121,7 @@ final class ResonanceModel: ObservableObject {
         let end = min(cursor + pageSize, candidates.count)
         let page = Array(candidates[cursor..<end])
         cursor = end
-        let existing = Set(tracks.map(\\.id))
+        let existing = Set(tracks.map(\.id))
         let fresh = page.filter { !existing.contains($0.id) }
         tracks.append(contentsOf: fresh)
         for track in fresh {
