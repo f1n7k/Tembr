@@ -43,7 +43,7 @@ struct RootView: View {
                     .allowsHitTesting(tab == item)
             }
         }
-        .simultaneousGesture(DragGesture(minimumDistance: 35)
+        .gesture(DragGesture(minimumDistance: 35)
             .onEnded { value in
                 guard swipeNavigation,
                       abs(value.translation.width) > 75,
