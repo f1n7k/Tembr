@@ -75,11 +75,17 @@ struct FlowView: View {
         .onChange(of: store.liked.map(\.id)) { _, _ in resonance.refresh(store: store) }
         .onChange(of: store.favoriteArtists.map(\.id)) { _, _ in resonance.refresh(store: store) }
         .onChange(of: resonance.tracks.map(\.id)) { _, _ in
-            if pendingShakeRefresh {
-                pendingShakeRefresh = false
-                if !resonance.tracks.isEmpty { player.playCrossfaded(resonance.tracks) }
-            }
+            finishShakeRefreshIfNeeded()
         }
+        .onChange(of: resonance.loading) { _, loading in
+            if !loading { finishShakeRefreshIfNeeded() }
+        }
+    }
+
+    private func finishShakeRefreshIfNeeded() {
+        guard pendingShakeRefresh, !resonance.loading else { return }
+        pendingShakeRefresh = false
+        if !resonance.tracks.isEmpty { player.playCrossfaded(resonance.tracks) }
     }
 
     private func startShakeDetection() {
