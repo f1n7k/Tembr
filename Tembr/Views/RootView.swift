@@ -31,6 +31,7 @@ struct RootView: View {
     @EnvironmentObject var downloads: DownloadManager
     @State var tab: AppTab = .flow
     @State var showPlayer = false
+    @State private var miniPlayerSwipeActive = false
     @Namespace private var miniPlayerNamespace
     @AppStorage("navigation.swipeEnabled") private var swipeNavigation = true
 
@@ -43,9 +44,9 @@ struct RootView: View {
                     .allowsHitTesting(tab == item)
             }
         }
-        .gesture(DragGesture(minimumDistance: 35)
+        .simultaneousGesture(DragGesture(minimumDistance: 35)
             .onEnded { value in
-                guard swipeNavigation,
+                guard swipeNavigation, !miniPlayerSwipeActive,
                       abs(value.translation.width) > 75,
                       abs(value.translation.width) > abs(value.translation.height) * 1.6 else { return }
                 let next = value.translation.width < 0 ? tab.rawValue + 1 : tab.rawValue - 1
@@ -56,7 +57,8 @@ struct RootView: View {
         .safeAreaInset(edge: .bottom, spacing: 0) {
             VStack(spacing: 0) {
                 if player.current != nil && tab != .flow {
-                    MiniPlayerView(onTap: { showPlayer = true }, namespace: miniPlayerNamespace)
+                    MiniPlayerView(onTap: { showPlayer = true }, namespace: miniPlayerNamespace,
+                                   onHorizontalSwipeStateChange: { miniPlayerSwipeActive = $0 })
                         .padding(.horizontal, 10)
                         .padding(.bottom, 6)
                         .transition(.move(edge: .bottom).combined(with: .opacity))
@@ -81,7 +83,9 @@ struct RootView: View {
     @ViewBuilder
     private func screen(for item: AppTab) -> some View {
         switch item {
-        case .flow: FlowView(isActive: tab == .flow, miniPlayerNamespace: miniPlayerNamespace, onPlayerTap: { showPlayer = true })
+        case .flow: FlowView(isActive: tab == .flow, miniPlayerNamespace: miniPlayerNamespace,
+                          onPlayerTap: { showPlayer = true },
+                          onMiniPlayerSwipeStateChange: { miniPlayerSwipeActive = $0 })
         case .search: SearchView()
         case .library: LibraryView()
         case .profile: ProfileView()
