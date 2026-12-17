@@ -105,7 +105,7 @@ final class ThemeManager: ObservableObject {
             guard let (data, _) = try? await URLSession.shared.data(from: url),
                   !Task.isCancelled, let image = UIImage(data: data),
                   let color = image.tembrAverageColor() else { return }
-            let base = UIColor(color)
+            let base = color
             var hue: CGFloat = 0, saturation: CGFloat = 0, brightness: CGFloat = 0, alpha: CGFloat = 0
             base.getHue(&hue, saturation: &saturation, brightness: &brightness, alpha: &alpha)
             saturation = min(max(saturation, 0.38), 0.78)
