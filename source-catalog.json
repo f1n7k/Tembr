@@ -10,7 +10,8 @@
       "capabilities": [
         "browser"
       ],
-      "requiresAuthorization": true
+      "requiresAuthorization": true,
+      "priority": 0
     },
     {
       "id": "youtube",
@@ -21,7 +22,8 @@
       "capabilities": [
         "browser"
       ],
-      "requiresAuthorization": false
+      "requiresAuthorization": false,
+      "priority": 1
     },
     {
       "id": "youtube-music",
@@ -32,7 +34,8 @@
       "capabilities": [
         "browser"
       ],
-      "requiresAuthorization": true
+      "requiresAuthorization": true,
+      "priority": 2
     },
     {
       "id": "hitmo",
@@ -43,7 +46,8 @@
       "capabilities": [
         "browser"
       ],
-      "requiresAuthorization": false
+      "requiresAuthorization": false,
+      "priority": 3
     },
     {
       "id": "drivemusic",
@@ -54,7 +58,8 @@
       "capabilities": [
         "browser"
       ],
-      "requiresAuthorization": false
+      "requiresAuthorization": false,
+      "priority": 4
     }
   ]
 }
