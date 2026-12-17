@@ -37,7 +37,7 @@ struct SourceRegistryItem: Identifiable, Codable, Hashable {
         let api: [(MusicSource, String, Set<SourceCapability>, Bool)] = [
             (.audius, "Независимые артисты и полные треки", [.search, .metadata, .artwork, .playback], false),
             (.jamendo, "Музыка с открытыми лицензиями; требуется client ID", [.search, .metadata, .artwork, .playback, .download], true),
-            (.soundcloud, "Каталог SoundCloud через API; требуется ключ", [.search, .metadata, .artwork, .playback], true),
+            (.soundcloud, "Существующий legacy-адаптер; требуется миграция на OAuth 2.1/PKCE и повторная проверка", [.search, .metadata, .artwork], true),
             (.archive, "Архивные записи и концерты", [.search, .metadata, .artwork, .playback], false),
             (.openverse, "Поиск открыто лицензированного аудио", [.search, .metadata, .artwork], false),
             (.itunes, "Каталог Apple — короткие preview", [.search, .metadata, .artwork, .preview], false),
