@@ -1,0 +1,60 @@
+{
+  "version": 1,
+  "sources": [
+    {
+      "id": "spotify",
+      "name": "Spotify",
+      "summary": "Браузерный доступ; официальная metadata/playback интеграция не подключена.",
+      "websiteURL": "https://open.spotify.com",
+      "adapterKind": "embeddedBrowser",
+      "capabilities": [
+        "browser"
+      ],
+      "requiresAuthorization": true
+    },
+    {
+      "id": "youtube",
+      "name": "YouTube",
+      "summary": "Браузерный доступ; защищённые аудиопотоки не извлекаются.",
+      "websiteURL": "https://www.youtube.com",
+      "adapterKind": "embeddedBrowser",
+      "capabilities": [
+        "browser"
+      ],
+      "requiresAuthorization": false
+    },
+    {
+      "id": "youtube-music",
+      "name": "YouTube Music",
+      "summary": "Браузерный доступ; официальный API-поиск/плеер не подключены.",
+      "websiteURL": "https://music.youtube.com",
+      "adapterKind": "embeddedBrowser",
+      "capabilities": [
+        "browser"
+      ],
+      "requiresAuthorization": true
+    },
+    {
+      "id": "hitmo",
+      "name": "Hitmo",
+      "summary": "Только браузерная навигация; загрузка — только при явном разрешении правообладателя.",
+      "websiteURL": "https://hitmo.me",
+      "adapterKind": "embeddedBrowser",
+      "capabilities": [
+        "browser"
+      ],
+      "requiresAuthorization": false
+    },
+    {
+      "id": "drivemusic",
+      "name": "DriveMusic",
+      "summary": "Только браузерная навигация; загрузка — только при явном разрешении правообладателя.",
+      "websiteURL": "https://drivemusic.com",
+      "adapterKind": "embeddedBrowser",
+      "capabilities": [
+        "browser"
+      ],
+      "requiresAuthorization": false
+    }
+  ]
+}
