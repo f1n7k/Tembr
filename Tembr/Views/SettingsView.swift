@@ -93,7 +93,6 @@ struct SettingsView: View {
             .listRowBackground(t.surface)
         }
         .scrollContentBackground(.hidden)
-        .contentMargins(.bottom, 22, for: .scrollContent)
         .background(t.background)
         .navigationTitle("Настройки")
         .navigationBarTitleDisplayMode(.inline)
