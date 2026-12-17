@@ -25,6 +25,13 @@ struct SourceRegistryItem: Identifiable, Codable, Hashable {
     var isAvailable: Bool?
 
     var musicSource: MusicSource? { MusicSource(rawValue: id) }
+    var capabilitiesSummary: String {
+        let labels: [SourceCapability: String] = [
+            .search: "Поиск", .metadata: "Метаданные", .artwork: "Обложки",
+            .playback: "Воспроизведение", .preview: "Preview", .download: "Загрузка", .browser: "Браузер"
+        ]
+        return capabilities.sorted { $0.rawValue < $1.rawValue }.compactMap { labels[$0] }.joined(separator: " · ")
+    }
 
     static func builtIns() -> [SourceRegistryItem] {
         let api: [(MusicSource, String, Set<SourceCapability>, Bool)] = [
