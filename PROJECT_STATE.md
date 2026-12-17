@@ -4,28 +4,30 @@
 - SwiftUI iOS app, deployment target iOS 17.
 - Xcode project is generated from `project.yml` with XcodeGen.
 - Existing provider integrations, library backup/import, downloads, player, and recommendation algorithm are retained.
+- Last known successful unsigned IPA build: GitHub Actions #32, commit `748495ca89df90a44d0aa0ff2af75156e27d52ca`.
 
-## Changes in this archive
-- Reworked the six-band EQ DSP using RBJ peaking biquads and the correct Direct Form II Transposed feedback coefficient (`a1`). Added synchronized settings snapshots, gain bounds, headroom, and RMS/peak metering with attack/release smoothing.
-- Replaced the EQ sliders-only page with a six-point draggable curve, dB labels, built-in music presets, and user presets.
-- Added optional Qwen2.5 1.5B/3B GGUF local chat via LocalLLMClient + llama.cpp, with on-demand model download, local chat history, preference context from likes/artists/playlists, progress and cancellation UI. Model files are large (about 1.12 GB and 2.1 GB respectively); 3B may exceed practical memory headroom on older iPhones.
-- Added LRCLIB text lookup. Synced LRC content is currently shown as timestamped text; karaoke-style line synchronization is not implemented.
-- Added accelerometer shake detection with cooldown and an optional setting; recommendation refresh can start a crossfade to the newly built set.
-- Added horizontal tab navigation with direction/vertical-motion checks and a settings toggle.
-- Added horizontal swipe next/previous on the mini-player.
-- Added artwork-derived accent colors and a Resonance screen refresh with a larger play control, branded header, audio-reactive background, profile insight, and a shared matched-geometry mini-player between Resonance and other tabs.
-- Added `BEDROCK_RESEARCH.md` describing the current server architecture and why Bedrock is not yet embedded or connected.
+## Stage 7A — runtime fixes and recommendation pipeline
+- EQ drag now locks the selected band using the gesture's start coordinate, so horizontal finger movement cannot switch the active band mid-drag.
+- Mini-player track navigation now uses a high-priority horizontal drag gesture, separating swipe handling from the track-title tap target; vertical drags remain ignored.
+- Resonance now builds a broader candidate pool from weighted favorite artists, genre searches and Audius trending, filters liked/disliked items, deduplicates results, tracks recently shown IDs, and supports incremental 12-track pages.
+- Resonance exposes loading-more, empty/error messaging and a real refresh state. Refresh does not start playback; shake-to-refresh retains its existing optional crossfade behavior.
+- Removed the extra bottom content margin from the Resonance scroll view; the root safe-area inset is responsible for reserving space for the bottom player/tab bar.
+
+## Existing functionality retained
+- Six-band RBJ peaking EQ DSP, user presets, and headroom.
+- Optional local Qwen2.5 GGUF chat through LocalLLMClient.
+- LRCLIB lyric lookup, accelerometer shake detection, artwork-derived accents.
+- Audius, Jamendo, SoundCloud, Internet Archive, Openverse, iTunes, Deezer and radio provider code.
+- Library likes/dislikes, playlists, downloads and JSON backup/import.
 
 ## Not completed / must not be represented as complete
-- Bedrock gRPC/provider integration and on-device Go server embedding.
-- Full dynamic wallpaper/background extraction beyond accent colors.
-- True matched-geometry page transitions for the entire four-tab content; current gesture navigation switches tabs with a native spring animation.
-- Karaoke synchronized lyrics highlighting.
-- Full AI-generated explanation cards on every recommendation and AI-assisted natural-language search routing.
-- Full AVAudioEngine migration. The existing AVPlayer + MTAudioProcessingTap pipeline remains in use.
-- A real Xcode/iPhone build or runtime test has not been run in this environment.
+- Source Registry / Source Adapter architecture and remote configuration catalog.
+- Spotify, YouTube, YouTube Music, Hitmo and DriveMusic integrations.
+- Full safe-area audit across every nested screen.
+- Device-level gesture and runtime testing.
+- Build #32 is the last verified build; Stage 7A changes have not yet been built.
 
-## Build
-Run `xcodegen generate`, then build the `Tembr` scheme with Xcode 16+ on macOS. Swift Package Manager resolves LocalLLMClient 0.5.0 and its llama.cpp backend.
-
-The GitHub Actions workflow enables `IDEPackageEnablePrebuilts` before building. This is the setting recommended by LocalLLMClient 0.5.0 release notes for Xcode 16.4+ to support its Swift macros.
+## Build and verification
+- Workflow: `xcodegen generate`, then unsigned Release build on GitHub Actions macOS runner.
+- No Xcode/iPhone runtime test has been performed for Stage 7A yet.
+- Do not claim device behavior or external API availability until verified.
