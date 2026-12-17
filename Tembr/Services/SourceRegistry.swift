@@ -80,6 +80,7 @@ private struct RemoteSourceCatalog: Decodable {
         let adapterKind: SourceAdapterKind
         let capabilities: Set<SourceCapability>
         let requiresAuthorization: Bool
+        let priority: Int?
     }
     let version: Int
     let sources: [Entry]
@@ -90,6 +91,7 @@ final class SourceRegistry: ObservableObject {
     static let shared = SourceRegistry()
     private let storageKey = "sourceRegistry.items.v1"
     private let catalogVersionKey = "sourceRegistry.catalogVersion"
+    private let allowedCatalogHosts: Set<String> = ["open.spotify.com", "www.youtube.com", "music.youtube.com", "rus.hitmos.fm", "ru.drivemusic.me"]
     private let catalogURL = URL(string: "https://raw.githubusercontent.com/f1n7k/Tembr/main/source-catalog.json")!
 
     @Published private(set) var items: [SourceRegistryItem]
@@ -196,17 +198,20 @@ final class SourceRegistry: ObservableObject {
         for entry in catalog.sources {
             guard !entry.id.isEmpty, entry.id.count <= 80,
                   seen.insert(entry.id).inserted, Self.isSafeHTTPS(entry.websiteURL),
+                  allowedCatalogHosts.contains(entry.websiteURL.host?.lowercased() ?? ""),
                   entry.adapterKind == .embeddedBrowser else { throw ProviderError.badData }
             let item = SourceRegistryItem(id: entry.id, name: entry.name, summary: entry.summary,
                                           websiteURL: entry.websiteURL, adapterKind: entry.adapterKind,
                                           capabilities: entry.capabilities, requiresAuthorization: entry.requiresAuthorization,
-                                          enabled: false, priority: items.count, isBuiltIn: false,
+                                          enabled: false, priority: entry.priority ?? items.count, isBuiltIn: false,
                                           lastChecked: nil, isAvailable: nil)
             if let index = items.firstIndex(where: { $0.id == item.id }) {
                 items[index].name = item.name
                 items[index].summary = item.summary
                 items[index].websiteURL = item.websiteURL
                 items[index].capabilities = item.capabilities
+                items[index].requiresAuthorization = item.requiresAuthorization
+                items[index].priority = entry.priority ?? items[index].priority
             } else {
                 items.append(item)
             }
