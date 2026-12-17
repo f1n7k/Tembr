@@ -8,7 +8,7 @@
 ## Stage 7A — implemented in source
 ### Runtime and UX fixes
 - EQ drag locks the selected band from the gesture's start coordinate; horizontal movement no longer reselects an adjacent band during the same drag.
-- Mini-player uses a high-priority horizontal drag gesture; root tab navigation now uses a non-simultaneous gesture to reduce gesture competition. Vertical mini-player drags are ignored.
+- Mini-player uses a high-priority horizontal drag gesture and reports its active swipe state to RootView; root tab navigation suppresses its own swipe while the mini-player is handling a horizontal drag. Vertical mini-player drags are ignored.
 - Removed redundant bottom content margins from the main scrollable screens. The root `.safeAreaInset(edge: .bottom)` is the single source of bottom-panel reservation.
 - Resonance now builds candidates from weighted liked/favorite artists, preferred-genre searches and Audius trending; it filters liked/disliked tracks, deduplicates, rotates recently shown IDs, supports 12-track incremental batches, and reports empty/error/loading states. Manual refresh does not start playback.
 
@@ -34,7 +34,7 @@
 - A supported official YouTube Music API integration.
 - Lawful download/import integration from Hitmo or DriveMusic; those remain browser-only until a clearly permitted download flow is established.
 - Source adapter implementations for newly added third-party APIs beyond the existing providers.
-- The new EQ interaction unit tests have been added to the XcodeGen test target and CI workflow, but their first run is still pending.
+- EQ interaction unit tests for band selection, out-of-bounds coordinates, dB clamping and half-decibel rounding are included in an XcodeGen test target and CI workflow; their first run is still pending.
 - Device-level runtime testing and full safe-area/gesture regression testing on physical iPhones.
 
 ## Verification
