@@ -29,7 +29,7 @@ struct SourceRegistryView: View {
                             }
                         }
                         HStack(spacing: 12) {
-                            if let url = item.websiteURL {
+                            if item.musicSource == nil, let url = item.websiteURL {
                                 NavigationLink {
                                     SourceBrowserView(initialURL: url)
                                 } label: {
