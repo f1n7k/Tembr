@@ -69,7 +69,6 @@ struct LibraryView: View {
                 }
                 .padding(16)
             }
-            .contentMargins(.bottom, 22, for: .scrollContent)
             .background(t.background)
             .toolbar(.hidden, for: .navigationBar)
             .navigationDestination(for: LibraryRoute.self) { route in
