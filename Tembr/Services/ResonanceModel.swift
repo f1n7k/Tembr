@@ -28,6 +28,7 @@ final class ResonanceModel: ObservableObject {
         }
     }
 
+    @MainActor
     func loadMore() {
         guard !loading, !loadingMore, hasMore else { return }
         loadingMore = true
