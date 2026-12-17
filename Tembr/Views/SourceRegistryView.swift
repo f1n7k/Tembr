@@ -28,6 +28,9 @@ struct SourceRegistryView: View {
                                     .fixedSize(horizontal: false, vertical: true)
                             }
                         }
+                        Text(item.capabilitiesSummary)
+                            .font(.system(size: 11))
+                            .foregroundStyle(t.textSecondary)
                         HStack(spacing: 12) {
                             if item.musicSource == nil, let url = item.websiteURL {
                                 NavigationLink {
@@ -37,11 +40,9 @@ struct SourceRegistryView: View {
                                 }
                                 .font(.system(size: 12))
                             }
-                            if item.musicSource != nil {
-                                Text(item.requiresAuthorization ? "Нужен API-ключ" : "Без ключа")
-                                    .font(.system(size: 11))
-                                    .foregroundStyle(t.textSecondary)
-                            }
+                            Text(item.requiresAuthorization ? "Требуется ключ / авторизация" : (item.musicSource != nil ? "Без ключа" : "Браузер"))
+                                .font(.system(size: 11))
+                                .foregroundStyle(t.textSecondary)
                             Spacer()
                             Button("Проверить") {
                                 Task { await registry.checkAvailability(item.id) }
