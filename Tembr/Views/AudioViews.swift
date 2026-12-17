@@ -229,8 +229,13 @@ struct EqualizerView: View {
                 .contentShape(Rectangle())
                 .gesture(DragGesture(minimumDistance: 0)
                     .onChanged { value in
-                        let index = AudioFX.bands.indices.min(by: { abs(points[$0].x - value.location.x) < abs(points[$1].x - value.location.x) }) ?? 0
-                        selectedBand = index
+                        // Lock the band on the first event; never re-select while dragging.
+                        if selectedBand == nil {
+                            selectedBand = AudioFX.bands.indices.min(by: {
+                                abs(points[$0].x - value.startLocation.x) < abs(points[$1].x - value.startLocation.x)
+                            }) ?? 0
+                        }
+                        guard let index = selectedBand else { return }
                         let db = 12.0 - Double(value.location.y / max(size.height, 1)) * 24.0
                         gains[index] = (min(max(db, -12.0), 12.0) * 2.0).rounded() / 2.0
                     }
