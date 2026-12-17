@@ -56,8 +56,9 @@ struct MiniPlayerView: View {
             .overlay(Capsule().stroke(t.surfaceHigh, lineWidth: 1))
             .matchedGeometryEffect(id: "tembr-mini-player", in: namespace)
             .contentShape(Capsule())
-            .simultaneousGesture(DragGesture(minimumDistance: 24)
+            .highPriorityGesture(DragGesture(minimumDistance: 24)
                 .onEnded { value in
+                    // A horizontal swipe owns this interaction; vertical drags are ignored.
                     guard abs(value.translation.width) > 42,
                           abs(value.translation.width) > abs(value.translation.height) * 1.35 else { return }
                     if value.translation.width < 0 { player.next() } else { player.previous() }
