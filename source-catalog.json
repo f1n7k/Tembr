@@ -38,7 +38,7 @@
       "id": "hitmo",
       "name": "Hitmo",
       "summary": "Только браузерная навигация; загрузка — только при явном разрешении правообладателя.",
-      "websiteURL": "https://hitmo.me",
+      "websiteURL": "https://rus.hitmos.fm",
       "adapterKind": "embeddedBrowser",
       "capabilities": [
         "browser"
@@ -49,7 +49,7 @@
       "id": "drivemusic",
       "name": "DriveMusic",
       "summary": "Только браузерная навигация; загрузка — только при явном разрешении правообладателя.",
-      "websiteURL": "https://drivemusic.com",
+      "websiteURL": "https://ru.drivemusic.me",
       "adapterKind": "embeddedBrowser",
       "capabilities": [
         "browser"
