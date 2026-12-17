@@ -196,10 +196,12 @@ final class SourceRegistry: ObservableObject {
         } catch {
             available = false
         }
-        if let current = items.firstIndex(where: { $0.id == id }) {
-            items[current].lastChecked = Date()
-            items[current].isAvailable = available
-            persist()
+        await MainActor.run {
+            if let current = self.items.firstIndex(where: { $0.id == id }) {
+                self.items[current].lastChecked = Date()
+                self.items[current].isAvailable = available
+                self.persist()
+            }
         }
     }
 
@@ -219,24 +221,28 @@ final class SourceRegistry: ObservableObject {
                   seen.insert(entry.id).inserted, Self.isSafeHTTPS(entry.websiteURL),
                   allowedCatalogHosts.contains(entry.websiteURL.host?.lowercased() ?? ""),
                   entry.adapterKind == .embeddedBrowser else { throw ProviderError.badData }
-            let item = SourceRegistryItem(id: entry.id, name: entry.name, summary: entry.summary,
-                                          websiteURL: entry.websiteURL, adapterKind: entry.adapterKind,
-                                          capabilities: entry.capabilities, requiresAuthorization: entry.requiresAuthorization,
-                                          enabled: false, priority: items.count + (entry.priority ?? 0), isBuiltIn: false,
-                                          lastChecked: nil, isAvailable: nil)
-            if let index = items.firstIndex(where: { $0.id == item.id }) {
-                items[index].name = item.name
-                items[index].summary = item.summary
-                items[index].websiteURL = item.websiteURL
-                items[index].capabilities = item.capabilities
-                items[index].requiresAuthorization = item.requiresAuthorization
-                items[index].priority = 8 + (entry.priority ?? index)
-            } else {
-                items.append(item)
-            }
         }
-        UserDefaults.standard.set(catalog.version, forKey: catalogVersionKey)
-        persist()
+        await MainActor.run {
+            for entry in catalog.sources {
+                let item = SourceRegistryItem(id: entry.id, name: entry.name, summary: entry.summary,
+                                              websiteURL: entry.websiteURL, adapterKind: entry.adapterKind,
+                                              capabilities: entry.capabilities, requiresAuthorization: entry.requiresAuthorization,
+                                              enabled: false, priority: self.items.count + (entry.priority ?? 0), isBuiltIn: false,
+                                              lastChecked: nil, isAvailable: nil)
+                if let index = self.items.firstIndex(where: { $0.id == item.id }) {
+                    self.items[index].name = item.name
+                    self.items[index].summary = item.summary
+                    self.items[index].websiteURL = item.websiteURL
+                    self.items[index].capabilities = item.capabilities
+                    self.items[index].requiresAuthorization = item.requiresAuthorization
+                    self.items[index].priority = 8 + (entry.priority ?? index)
+                } else {
+                    self.items.append(item)
+                }
+            }
+            UserDefaults.standard.set(catalog.version, forKey: self.catalogVersionKey)
+            self.persist()
+        }
     }
 
     private static func isSafeHTTPS(_ url: URL?) -> Bool {
