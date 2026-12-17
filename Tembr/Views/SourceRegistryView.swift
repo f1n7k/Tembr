@@ -32,13 +32,15 @@ struct SourceRegistryView: View {
                             .font(.system(size: 11))
                             .foregroundStyle(t.textSecondary)
                         HStack(spacing: 12) {
-                            if item.musicSource == nil, let url = item.websiteURL {
+                            if item.musicSource == nil, item.enabled, let url = item.websiteURL {
                                 NavigationLink {
                                     SourceBrowserView(initialURL: url)
                                 } label: {
                                     Label("Открыть внутри Tembr", systemImage: "safari")
                                 }
                                 .font(.system(size: 12))
+                            } else if item.musicSource == nil {
+                                Text("Выключен").font(.system(size: 11)).foregroundStyle(t.textSecondary)
                             }
                             Text(item.requiresAuthorization ? "Требуется ключ / авторизация" : (item.musicSource != nil ? "Без ключа" : "Браузер"))
                                 .font(.system(size: 11))
