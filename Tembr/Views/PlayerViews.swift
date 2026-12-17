@@ -6,6 +6,7 @@ struct MiniPlayerView: View {
     @EnvironmentObject var player: PlayerManager
     let onTap: () -> Void
     let namespace: Namespace.ID
+    var onHorizontalSwipeStateChange: (Bool) -> Void = { _ in }
 
     var body: some View {
         let t = themes.current
@@ -57,11 +58,21 @@ struct MiniPlayerView: View {
             .matchedGeometryEffect(id: "tembr-mini-player", in: namespace)
             .contentShape(Capsule())
             .highPriorityGesture(DragGesture(minimumDistance: 24)
+                .onChanged { value in
+                    if abs(value.translation.width) > 12,
+                       abs(value.translation.width) > abs(value.translation.height) * 1.2 {
+                        onHorizontalSwipeStateChange(true)
+                    }
+                }
                 .onEnded { value in
-                    // A horizontal swipe owns this interaction; vertical drags are ignored.
-                    guard abs(value.translation.width) > 42,
-                          abs(value.translation.width) > abs(value.translation.height) * 1.35 else { return }
-                    if value.translation.width < 0 { player.next() } else { player.previous() }
+                    let isHorizontal = abs(value.translation.width) > 42 &&
+                        abs(value.translation.width) > abs(value.translation.height) * 1.35
+                    if isHorizontal {
+                        if value.translation.width < 0 { player.next() } else { player.previous() }
+                    }
+                    DispatchQueue.main.async {
+                        onHorizontalSwipeStateChange(false)
+                    }
                 })
         }
     }
