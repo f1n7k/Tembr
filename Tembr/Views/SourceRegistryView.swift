@@ -8,6 +8,7 @@ struct SourceRegistryView: View {
     @State private var websiteName = ""
     @State private var websiteURL = ""
     @State private var message: String?
+    @State private var editMode: EditMode = .inactive
 
     var body: some View {
         let t = themes.current
@@ -96,7 +97,7 @@ struct SourceRegistryView: View {
                 Text("Каталог")
             }
         }
-        .environment(\.editMode, .constant(.inactive))
+        .environment(\.editMode, $editMode)
         .scrollContentBackground(.hidden)
         .background(t.background)
         .navigationTitle("Реестр источников")
