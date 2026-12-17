@@ -231,8 +231,8 @@ struct EqualizerView: View {
                     .onChanged { value in
                         let index = AudioFX.bands.indices.min(by: { abs(points[$0].x - value.location.x) < abs(points[$1].x - value.location.x) }) ?? 0
                         selectedBand = index
-                        let db = 12 - (value.location.y / max(size.height, 1)) * 24
-                        gains[index] = (min(max(db, -12), 12) * 2).rounded() / 2
+                        let db = 12.0 - Double(value.location.y / max(size.height, 1)) * 24.0
+                        gains[index] = (min(max(db, -12.0), 12.0) * 2.0).rounded() / 2.0
                     }
                     .onEnded { _ in selectedBand = nil })
             }
