@@ -50,3 +50,17 @@ targets:
         TARGETED_DEVICE_FAMILY: "1"
         CODE_SIGNING_ALLOWED: "NO"
         CODE_SIGNING_REQUIRED: "NO"
+    scheme:
+      testTargets:
+        - TembrTests
+  TembrTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources:
+      - TembrTests
+    dependencies:
+      - target: Tembr
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.tembr.tests
+        GENERATE_INFOPLIST_FILE: YES
