@@ -228,10 +228,14 @@ struct SourceBrowserView: View {
             let fileName = fileURL.lastPathComponent
             let rawFallback = fileURL.deletingPathExtension().lastPathComponent
                 .replacingOccurrences(of: #"^browser-[0-9A-Fa-f-]+-"#, with: "", options: .regularExpression)
+            let parsedFilename = RussianTitleNormalizer.parseKnownFilename(rawFallback)
             let taggedTitle = metadata.title?.trimmingCharacters(in: .whitespacesAndNewlines)
             let fallbackTitle = RussianTitleNormalizer.normalize(
-                taggedTitle?.isEmpty == false ? taggedTitle! : rawFallback
+                taggedTitle?.isEmpty == false ? taggedTitle! : (parsedFilename?.title ?? rawFallback)
             )
+            let taggedArtist = metadata.artist?.trimmingCharacters(in: .whitespacesAndNewlines)
+            let fallbackArtist = taggedArtist?.isEmpty == false
+                ? taggedArtist! : (parsedFilename?.artist ?? (submittedURL.host ?? ""))
             var artworkName: String?
             if let data = metadata.artwork,
                let image = UIImage(data: data),
@@ -244,8 +248,7 @@ struct SourceBrowserView: View {
             let draft = UploadDraft(
                 fileName: fileName,
                 title: fallbackTitle,
-                artist: metadata.artist?.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty == false
-                    ? metadata.artist! : "",
+                artist: fallbackArtist,
                 genre: GenreMapper.other,
                 duration: metadata.duration,
                 artworkName: artworkName
