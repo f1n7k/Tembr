@@ -92,6 +92,7 @@ struct TrackRow: View {
     @State var showLyrics = false
     @State private var metadataDraft: UploadDraft?
     @State private var artworkPicker: PhotosPickerItem?
+    @State private var showArtworkPicker = false
 
     var body: some View {
         let t = themes.current
@@ -146,7 +147,9 @@ struct TrackRow: View {
                         }
                     }
                 }
-                PhotosPicker(selection: $artworkPicker, matching: .images) {
+                Button {
+                    showArtworkPicker = true
+                } label: {
                     Label("Изменить обложку", systemImage: "photo")
                 }
                 if track.localFileName != nil {
@@ -183,6 +186,7 @@ struct TrackRow: View {
                     .contentShape(Rectangle())
             }
         }
+        .photosPicker(isPresented: $showArtworkPicker, selection: $artworkPicker, matching: .images)
         .onChange(of: artworkPicker) { _, item in
             guard let item else { return }
             Task {
