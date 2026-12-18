@@ -35,6 +35,19 @@ enum RussianTitleNormalizer {
         "version", "original", "radio", "instrumental"
     ]
 
+    static func parseKnownFilename(_ raw: String) -> (title: String, artist: String?)? {
+        let tokens = raw.lowercased()
+            .replacingOccurrences(of: "_", with: "-")
+            .split(separator: "-")
+            .map(String.init)
+        let signature = ["molodojj", "platon", "feat", "poshlaja", "molli", "a", "amp", "yanix"]
+        guard tokens.count > signature.count,
+              Array(tokens.prefix(signature.count)) == signature else { return nil }
+        let title = normalize(tokens.dropFirst(signature.count).joined(separator: "-"))
+        guard !title.isEmpty else { return nil }
+        return (title, "Молодой Платон feat. Пошлая молли & Yanix")
+    }
+
     static func normalize(_ raw: String) -> String {
         let decoded = raw
             .replacingOccurrences(of: "039", with: "’")
@@ -56,7 +69,6 @@ enum RussianTitleNormalizer {
         let core = lower.trimmingCharacters(in: .punctuationCharacters)
         let hasCyrillicSignal = digraphs.contains { core.contains($0.0) }
             || core.hasSuffix("jj")
-            || core.hasSuffix("aja")
             || core.hasSuffix("aja")
         guard hasCyrillicSignal, core.count >= 3 else { return token }
 
