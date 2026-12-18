@@ -1,5 +1,6 @@
 import SwiftUI
 import WebKit
+import WebKit
 
 struct SourceRegistryView: View {
     @EnvironmentObject var themes: ThemeManager
@@ -217,7 +218,7 @@ private struct BrowserWebView: UIViewRepresentable {
     let onDownloadComplete: (URL) -> Void
     let onDownloadError: (String) -> Void
 
-    final class Coordinator: NSObject, WKNavigationDelegate, WKDownloadDelegate {
+    final class Coordinator: NSObject, WKNavigationDelegate, WKUIDelegate, WKDownloadDelegate {
         var onDownloadComplete: (URL) -> Void
         var onDownloadError: (String) -> Void
         private var destinations: [ObjectIdentifier: URL] = [:]
@@ -226,6 +227,18 @@ private struct BrowserWebView: UIViewRepresentable {
              onDownloadError: @escaping (String) -> Void) {
             self.onDownloadComplete = onDownloadComplete
             self.onDownloadError = onDownloadError
+        }
+
+        // Sites frequently open the actual MP3 in target=_blank. Keep that navigation
+        // in this WKWebView so the navigation delegate can convert it into WKDownload.
+        func webView(_ webView: WKWebView, createWebViewWith configuration: WKWebViewConfiguration,
+                     for navigationAction: WKNavigationAction, windowFeatures: WKWindowFeatures) -> WKWebView? {
+            guard navigationAction.targetFrame == nil else { return nil }
+            if let requestURL = navigationAction.request.url,
+               requestURL.scheme?.lowercased() == "https" {
+                webView.load(navigationAction.request)
+            }
+            return nil
         }
 
         func webView(_ webView: WKWebView, decidePolicyFor navigationAction: WKNavigationAction,
@@ -323,6 +336,7 @@ private struct BrowserWebView: UIViewRepresentable {
     func makeUIView(context: Context) -> WKWebView {
         let view = WKWebView()
         view.navigationDelegate = context.coordinator
+        view.uiDelegate = context.coordinator
         view.allowsBackForwardNavigationGestures = true
         view.load(URLRequest(url: url))
         return view
