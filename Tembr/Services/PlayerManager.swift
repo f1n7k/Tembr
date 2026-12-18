@@ -261,8 +261,6 @@ final class PlayerManager: ObservableObject {
         ) { [weak self] _ in
             self?.trackEnded()
         }
-        AudioFX.level = 0
-        AudioFX.peak = 0
         AudioFX.attach(to: item)
         player.replaceCurrentItem(with: item)
         if outgoing != nil { ramp() }
