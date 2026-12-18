@@ -62,7 +62,7 @@ final class LocalAIManager: ObservableObject {
             let model = LLMSession.DownloadModel.llama(
                 id: repo,
                 model: filename,
-                parameter: .init(context: 1024, temperature: 0.65, topK: 40, topP: 0.9)
+                parameter: .init(context: 512, temperature: 0.65, topK: 32, topP: 0.88)
             )
             try await model.downloadModel { [weak self] value in
                 Task { @MainActor in self?.progress = Double(value) }
@@ -85,18 +85,18 @@ final class LocalAIManager: ObservableObject {
             guard let self else { return }
             if self.session == nil { await self.loadModel() }
             guard let session = self.session else { self.isGenerating = false; return }
-            let liked = library.liked.prefix(12).map { "\($0.artist) — \($0.title) [\($0.genre)]" }.joined(separator: "\n")
-            let artists = library.favoriteArtists.prefix(12).map(\.name).joined(separator: ", ")
-            let playlists = library.playlists.prefix(12).map { "\($0.name): \($0.tracks.count) треков" }.joined(separator: "; ")
+            let liked = library.liked.prefix(6).map { "\($0.artist) — \($0.title) [\($0.genre)]" }.joined(separator: "\n")
+            let artists = library.favoriteArtists.prefix(6).map(\.name).joined(separator: ", ")
+            let playlists = library.playlists.prefix(4).map { "\($0.name): \($0.tracks.count) треков" }.joined(separator: "; ")
             let system = """
-            Ты — локальный музыкальный помощник приложения Тембр. Отвечай по-русски, дружелюбно и конкретно. Работай офлайн. Не выдумывай треки, исполнителей и факты. Если просишь что-то послушать, явно помечай, что это идея для поиска, а не проверенная доступная композиция. Используй только предоставленные сведения о вкусах пользователя и честно говори, когда данных недостаточно.
+            Ты — музыкальный помощник Тембра. Отвечай по-русски, кратко и конкретно. Не выдумывай факты и доступность треков. Работай только с данными ниже; если их мало, скажи об этом.
             Внутренние жанры Тембра: \(GenreMapper.all.joined(separator: ", ")). Не создавай новые категории.
             Лайки пользователя:\n\(liked.isEmpty ? "пока нет данных" : liked)
             Избранные исполнители: \(artists.isEmpty ? "пока нет" : artists)
             Плейлисты: \(playlists.isEmpty ? "пока нет" : playlists)
             """
-            let recent = self.messages.dropLast().suffix(6).map { message in
-                let compact = String(message.text.prefix(500))
+            let recent = self.messages.dropLast().suffix(3).map { message in
+                let compact = String(message.text.prefix(220))
                 return "\(message.role == .user ? "Пользователь" : "Помощник"): \(compact)"
             }.joined(separator: "\n")
             session.messages = [.system(system), .user("Краткая история диалога:\n\(recent)")]

@@ -263,16 +263,11 @@ struct EqualizerView: View {
         CGFloat((12 - gain) / 24) * height
     }
     private func smoothPath(_ points: [CGPoint]) -> Path {
-        Path { path in
-            guard let first = points.first else { return }
+        let samples = EqualizerInteraction.sigmoidSamples(points: points)
+        return Path { path in
+            guard let first = samples.first else { return }
             path.move(to: first)
-            for i in 1..<points.count {
-                let previous = points[i - 1]
-                let current = points[i]
-                let mid = CGPoint(x: (previous.x + current.x) / 2, y: (previous.y + current.y) / 2)
-                path.addQuadCurve(to: mid, control: previous)
-                if i == points.count - 1 { path.addQuadCurve(to: current, control: current) }
-            }
+            for point in samples.dropFirst() { path.addLine(to: point) }
         }
     }
     private func freqLabel(_ f: Double) -> String {

@@ -159,8 +159,8 @@ struct ProfileView: View {
         }
         draft = UploadDraft(
             fileName: name,
-            title: meta.title ?? url.deletingPathExtension().lastPathComponent,
-            artist: meta.artist ?? "Неизвестный автор",
+            title: RussianTitleNormalizer.normalizeFilename(meta.title ?? url.lastPathComponent),
+            artist: RussianTitleNormalizer.normalizeArtistCredits(meta.artist ?? "Неизвестный автор"),
             genre: GenreMapper.other,
             duration: meta.duration,
             artworkName: artName
