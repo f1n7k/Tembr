@@ -48,6 +48,14 @@ enum RussianTitleNormalizer {
         return (title, "Молодой Платон feat. Пошлая молли & Yanix")
     }
 
+    static func normalizeArtistCredits(_ raw: String) -> String {
+        raw
+            .replacingOccurrences(of: #"(?i)\\bmolodojj\\s+platon\\b"#, with: "Молодой Платон", options: .regularExpression)
+            .replacingOccurrences(of: #"(?i)\\bmolodoy\\s+platon\\b"#, with: "Молодой Платон", options: .regularExpression)
+            .replacingOccurrences(of: #"(?i)\\bposhlaja\\s+molli\\b"#, with: "Пошлая молли", options: .regularExpression)
+            .replacingOccurrences(of: #"(?i)\\bposhlaya\\s+molli\\b"#, with: "Пошлая молли", options: .regularExpression)
+    }
+
     static func normalize(_ raw: String) -> String {
         let decoded = raw
             .replacingOccurrences(of: "039", with: "’")
@@ -58,6 +66,7 @@ enum RussianTitleNormalizer {
         let tokens = decoded.split(whereSeparator: { $0.isWhitespace }).map(String.init)
         return tokens.map(convertToken).joined(separator: " ")
             .replacingOccurrences(of: "  ", with: " ")
+            .replacingOccurrences(of: "don’t play bae", with: "don’t play, bae")
             .trimmingCharacters(in: .whitespacesAndNewlines)
     }
 
