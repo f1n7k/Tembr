@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 
 enum AppTab: Int, CaseIterable, Identifiable {
     case flow, search, library, profile
@@ -32,41 +33,56 @@ struct RootView: View {
     @State var tab: AppTab = .flow
     @State var showPlayer = false
     @State private var miniPlayerSwipeActive = false
+    @State private var keyboardVisible = false
     @Namespace private var miniPlayerNamespace
     @AppStorage("navigation.swipeEnabled") private var swipeNavigation = true
 
     var body: some View {
         let t = themes.current
-        ZStack {
-            ForEach(AppTab.allCases) { item in
-                screen(for: item)
-                    .opacity(tab == item ? 1 : 0)
-                    .allowsHitTesting(tab == item)
-            }
-        }
-        .simultaneousGesture(DragGesture(minimumDistance: 35)
-            .onEnded { value in
-                guard swipeNavigation, !miniPlayerSwipeActive,
-                      abs(value.translation.width) > 75,
-                      abs(value.translation.width) > abs(value.translation.height) * 1.6 else { return }
-                let next = value.translation.width < 0 ? tab.rawValue + 1 : tab.rawValue - 1
-                guard let destination = AppTab(rawValue: next) else { return }
-                withAnimation(.interactiveSpring(response: 0.34, dampingFraction: 0.88)) { tab = destination }
-            })
-        .background(t.background.ignoresSafeArea())
-        .safeAreaInset(edge: .bottom, spacing: 0) {
-            VStack(spacing: 0) {
-                if player.current != nil && tab != .flow {
-                    MiniPlayerView(onTap: { showPlayer = true }, namespace: miniPlayerNamespace,
-                                   onHorizontalSwipeStateChange: { miniPlayerSwipeActive = $0 })
-                        .padding(.horizontal, 10)
-                        .padding(.bottom, 6)
-                        .transition(.move(edge: .bottom).combined(with: .opacity))
+        VStack(spacing: 0) {
+            ZStack {
+                ForEach(AppTab.allCases) { item in
+                    screen(for: item)
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                        .opacity(tab == item ? 1 : 0)
+                        .allowsHitTesting(tab == item)
                 }
-                TabBarView(selection: $tab)
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .contentShape(Rectangle())
+            .simultaneousGesture(DragGesture(minimumDistance: 35)
+                .onEnded { value in
+                    guard swipeNavigation, !miniPlayerSwipeActive, !keyboardVisible,
+                          abs(value.translation.width) > 75,
+                          abs(value.translation.width) > abs(value.translation.height) * 1.6 else { return }
+                    let next = value.translation.width < 0 ? tab.rawValue + 1 : tab.rawValue - 1
+                    guard let destination = AppTab(rawValue: next) else { return }
+                    withAnimation(.interactiveSpring(response: 0.34, dampingFraction: 0.88)) { tab = destination }
+                })
+
+            if !keyboardVisible {
+                VStack(spacing: 0) {
+                    if player.current != nil && tab != .flow {
+                        MiniPlayerView(onTap: { showPlayer = true }, namespace: miniPlayerNamespace,
+                                       onHorizontalSwipeStateChange: { miniPlayerSwipeActive = $0 })
+                            .padding(.horizontal, 10)
+                            .padding(.bottom, 6)
+                            .transition(.move(edge: .bottom).combined(with: .opacity))
+                    }
+                    TabBarView(selection: $tab)
+                }
+                .transition(.move(edge: .bottom).combined(with: .opacity))
             }
         }
+        .background(t.background.ignoresSafeArea())
+        .animation(.easeInOut(duration: 0.18), value: keyboardVisible)
         .sheet(isPresented: $showPlayer) { PlayerView() }
+        .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillShowNotification)) { _ in
+            keyboardVisible = true
+        }
+        .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillHideNotification)) { _ in
+            keyboardVisible = false
+        }
         .onChange(of: tab) { _, _ in KeyboardDismisser.hide() }
         .onChange(of: store.liked.map { $0.id }) { old, new in
             let added = Set(new).subtracting(old)
@@ -118,6 +134,7 @@ struct TabBarView: View {
                 .onTapGesture { selection = item }
             }
         }
+        .frame(height: 48)
         .background(t.surface.ignoresSafeArea(edges: .bottom))
         .overlay(alignment: .top) {
             Rectangle().fill(t.surfaceHigh).frame(height: 0.5)

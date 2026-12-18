@@ -137,9 +137,11 @@ struct SourceRegistryView: View {
 }
 
 struct SourceBrowserView: View {
+    @EnvironmentObject private var store: LibraryStore
     let initialURL: URL
     @State private var address: String
     @State private var submittedURL: URL
+    @State private var downloadMessage: String?
 
     init(initialURL: URL) {
         self.initialURL = initialURL
@@ -159,7 +161,23 @@ struct SourceBrowserView: View {
                 Button("Перейти", action: navigate)
                     .font(.system(size: 13, weight: .semibold))
             }
-            BrowserWebView(url: submittedURL)
+            .padding(.horizontal, 12)
+            .padding(.vertical, 8)
+
+            if let downloadMessage {
+                Text(downloadMessage)
+                    .font(.system(size: 12, weight: .medium))
+                    .foregroundStyle(.secondary)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.horizontal, 12)
+                    .padding(.bottom, 6)
+            }
+
+            BrowserWebView(
+                url: submittedURL,
+                onDownloadComplete: { importDownloadedFile($0) },
+                onDownloadError: { downloadMessage = $0 }
+            )
         }
         .navigationTitle(submittedURL.host ?? "Браузер")
         .navigationBarTitleDisplayMode(.inline)
@@ -171,12 +189,45 @@ struct SourceBrowserView: View {
               url.host != nil, url.user == nil, url.password == nil else { return }
         submittedURL = url
     }
+
+    private func importDownloadedFile(_ fileURL: URL) {
+        let fileName = fileURL.lastPathComponent
+        let track = Track(
+            id: "local:browser:\(UUID().uuidString)",
+            source: .local,
+            sourceID: fileName,
+            title: fileURL.deletingPathExtension().lastPathComponent,
+            artist: submittedURL.host ?? "Импорт из браузера",
+            artistID: nil,
+            album: nil,
+            artworkURL: nil,
+            streamURL: nil,
+            duration: 0,
+            genre: "Неизвестно",
+            localFileName: fileName,
+            localArtworkName: nil
+        )
+        store.addUploaded(track)
+        downloadMessage = "Импортировано в «Мои загруженные треки»: \(track.title)"
+    }
 }
 
 private struct BrowserWebView: UIViewRepresentable {
     let url: URL
+    let onDownloadComplete: (URL) -> Void
+    let onDownloadError: (String) -> Void
 
-    final class Coordinator: NSObject, WKNavigationDelegate {
+    final class Coordinator: NSObject, WKNavigationDelegate, WKDownloadDelegate {
+        var onDownloadComplete: (URL) -> Void
+        var onDownloadError: (String) -> Void
+        private var destinations: [ObjectIdentifier: URL] = [:]
+
+        init(onDownloadComplete: @escaping (URL) -> Void,
+             onDownloadError: @escaping (String) -> Void) {
+            self.onDownloadComplete = onDownloadComplete
+            self.onDownloadError = onDownloadError
+        }
+
         func webView(_ webView: WKWebView, decidePolicyFor navigationAction: WKNavigationAction,
                      decisionHandler: @escaping (WKNavigationActionPolicy) -> Void) {
             guard let target = navigationAction.request.url,
@@ -184,11 +235,90 @@ private struct BrowserWebView: UIViewRepresentable {
                 decisionHandler(.cancel)
                 return
             }
-            decisionHandler(.allow)
+            if navigationAction.shouldPerformDownload || Self.isAudioURL(target) {
+                decisionHandler(.download)
+            } else {
+                decisionHandler(.allow)
+            }
+        }
+
+        func webView(_ webView: WKWebView, decidePolicyFor navigationResponse: WKNavigationResponse,
+                     decisionHandler: @escaping (WKNavigationResponsePolicy) -> Void) {
+            let mime = navigationResponse.response.mimeType?.lowercased() ?? ""
+            let target = navigationResponse.response.url
+            if mime.hasPrefix("audio/") || target.map(Self.isAudioURL) == true {
+                decisionHandler(.download)
+            } else {
+                decisionHandler(.allow)
+            }
+        }
+
+        func webView(_ webView: WKWebView, navigationAction: WKNavigationAction, didBecome download: WKDownload) {
+            download.delegate = self
+        }
+
+        func webView(_ webView: WKWebView, navigationResponse: WKNavigationResponse, didBecome download: WKDownload) {
+            download.delegate = self
+        }
+
+        func download(_ download: WKDownload, decideDestinationUsing response: URLResponse,
+                      suggestedFilename: String, completionHandler: @escaping (URL?) -> Void) {
+            let responseURL = response.url
+            let suggested = URL(fileURLWithPath: suggestedFilename).lastPathComponent
+            let rawExtension = URL(fileURLWithPath: suggested).pathExtension.lowercased()
+            let responseExtension = responseURL?.pathExtension.lowercased() ?? ""
+            let mime = response.mimeType?.lowercased() ?? ""
+            let ext: String
+            if FileLocations.audioExtensions.contains(rawExtension) {
+                ext = rawExtension
+            } else if FileLocations.audioExtensions.contains(responseExtension) {
+                ext = responseExtension
+            } else if mime.contains("mpeg") || mime.contains("mp3") {
+                ext = "mp3"
+            } else if mime.contains("mp4") || mime.contains("m4a") {
+                ext = "m4a"
+            } else if mime.contains("aac") {
+                ext = "aac"
+            } else if mime.contains("flac") {
+                ext = "flac"
+            } else if mime.contains("wav") {
+                ext = "wav"
+            } else {
+                onDownloadError("Сайт передал файл, который Tembr не распознал как аудио.")
+                completionHandler(nil)
+                return
+            }
+
+            let baseName = URL(fileURLWithPath: suggested).deletingPathExtension().lastPathComponent
+            let cleanBase = baseName.isEmpty ? "audio" : baseName
+                .replacingOccurrences(of: "/", with: "_")
+                .replacingOccurrences(of: ":", with: "_")
+            let fileName = "browser-\(UUID().uuidString)-\(cleanBase).\(ext)"
+            let destination = FileLocations.uploads.appendingPathComponent(fileName)
+            destinations[ObjectIdentifier(download)] = destination
+            completionHandler(destination)
+        }
+
+        func downloadDidFinish(_ download: WKDownload) {
+            guard let destination = destinations.removeValue(forKey: ObjectIdentifier(download)) else { return }
+            DispatchQueue.main.async { self.onDownloadComplete(destination) }
+        }
+
+        func download(_ download: WKDownload, didFailWithError error: Error, resumeData: Data?) {
+            destinations.removeValue(forKey: ObjectIdentifier(download))
+            DispatchQueue.main.async {
+                self.onDownloadError("Ошибка загрузки: \(error.localizedDescription)")
+            }
+        }
+
+        private static func isAudioURL(_ url: URL) -> Bool {
+            FileLocations.audioExtensions.contains(url.pathExtension.lowercased())
         }
     }
 
-    func makeCoordinator() -> Coordinator { Coordinator() }
+    func makeCoordinator() -> Coordinator {
+        Coordinator(onDownloadComplete: onDownloadComplete, onDownloadError: onDownloadError)
+    }
 
     func makeUIView(context: Context) -> WKWebView {
         let view = WKWebView()
@@ -199,6 +329,8 @@ private struct BrowserWebView: UIViewRepresentable {
     }
 
     func updateUIView(_ uiView: WKWebView, context: Context) {
+        context.coordinator.onDownloadComplete = onDownloadComplete
+        context.coordinator.onDownloadError = onDownloadError
         if uiView.url != url { uiView.load(URLRequest(url: url)) }
     }
 }

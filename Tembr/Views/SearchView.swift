@@ -73,7 +73,24 @@ struct SearchView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 16) {
                     ScreenTitle(text: "Поиск")
-                    searchField(t)
+                    HStack(spacing: 10) {
+                        searchField(t)
+                            .frame(maxWidth: .infinity)
+                        NavigationLink {
+                            BrowserHubView()
+                        } label: {
+                            VStack(spacing: 3) {
+                                Image(systemName: "safari")
+                                    .font(.system(size: 17, weight: .semibold))
+                                Text("Браузер")
+                                    .font(.system(size: 11, weight: .semibold))
+                            }
+                            .foregroundStyle(t.textPrimary)
+                            .frame(width: 76, height: 48)
+                            .background(t.surface, in: Capsule())
+                        }
+                        .buttonStyle(.plain)
+                    }
                     if showHistory {
                         historyView(t)
                     } else if showResults {
