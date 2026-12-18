@@ -1,6 +1,6 @@
 import SwiftUI
 import WebKit
-import WebKit
+import UIKit
 
 struct SourceRegistryView: View {
     @EnvironmentObject var themes: ThemeManager
@@ -143,6 +143,7 @@ struct SourceBrowserView: View {
     @State private var address: String
     @State private var submittedURL: URL
     @State private var downloadMessage: String?
+    @State private var pendingUpload: UploadDraft?
 
     init(initialURL: URL) {
         self.initialURL = initialURL
@@ -182,6 +183,36 @@ struct SourceBrowserView: View {
         }
         .navigationTitle(submittedURL.host ?? "Браузер")
         .navigationBarTitleDisplayMode(.inline)
+        .sheet(item: $pendingUpload) { draft in
+            UploadEditSheet(
+                draft: draft,
+                onSave: { edited in
+                    let track = Track(
+                        id: "local:browser:\(edited.id.uuidString)",
+                        source: .local,
+                        sourceID: edited.fileName,
+                        title: edited.title,
+                        artist: edited.artist,
+                        artistID: nil,
+                        album: nil,
+                        artworkURL: nil,
+                        streamURL: nil,
+                        duration: edited.duration,
+                        genre: edited.genre,
+                        localFileName: edited.fileName,
+                        localArtworkName: edited.artworkName
+                    )
+                    store.addUploaded(track)
+                    downloadMessage = "Импортировано: \(track.title) — \(track.artist)"
+                },
+                onCancel: {
+                    try? FileManager.default.removeItem(at: FileLocations.uploads.appendingPathComponent(draft.fileName))
+                    if let artwork = draft.artworkName {
+                        try? FileManager.default.removeItem(at: FileLocations.uploads.appendingPathComponent(artwork))
+                    }
+                }
+            )
+        }
     }
 
     private func navigate() {
@@ -192,24 +223,36 @@ struct SourceBrowserView: View {
     }
 
     private func importDownloadedFile(_ fileURL: URL) {
-        let fileName = fileURL.lastPathComponent
-        let track = Track(
-            id: "local:browser:\(UUID().uuidString)",
-            source: .local,
-            sourceID: fileName,
-            title: fileURL.deletingPathExtension().lastPathComponent,
-            artist: submittedURL.host ?? "Импорт из браузера",
-            artistID: nil,
-            album: nil,
-            artworkURL: nil,
-            streamURL: nil,
-            duration: 0,
-            genre: "Неизвестно",
-            localFileName: fileName,
-            localArtworkName: nil
-        )
-        store.addUploaded(track)
-        downloadMessage = "Импортировано в «Мои загруженные треки»: \(track.title)"
+        Task {
+            let metadata = await LocalAudio.readMetadata(fileURL)
+            let fileName = fileURL.lastPathComponent
+            let rawFallback = fileURL.deletingPathExtension().lastPathComponent
+                .replacingOccurrences(of: #"^browser-[0-9A-Fa-f-]+-"#, with: "", options: .regularExpression)
+            let fallbackTitle = RussianTitleNormalizer.normalize(rawFallback)
+            var artworkName: String?
+            if let data = metadata.artwork,
+               let image = UIImage(data: data),
+               let jpeg = image.jpegData(compressionQuality: 0.85) {
+                let name = UUID().uuidString + ".jpg"
+                try? jpeg.write(to: FileLocations.uploads.appendingPathComponent(name))
+                artworkName = name
+            }
+
+            let draft = UploadDraft(
+                fileName: fileName,
+                title: metadata.title?.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty == false
+                    ? metadata.title! : fallbackTitle,
+                artist: metadata.artist?.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty == false
+                    ? metadata.artist! : "",
+                genre: GenreMapper.other,
+                duration: metadata.duration,
+                artworkName: artworkName
+            )
+            await MainActor.run {
+                pendingUpload = draft
+                downloadMessage = "Файл загружен. Проверь название и исполнителя."
+            }
+        }
     }
 }
 
@@ -306,8 +349,12 @@ private struct BrowserWebView: UIViewRepresentable {
             let cleanBase = baseName.isEmpty ? "audio" : baseName
                 .replacingOccurrences(of: "/", with: "_")
                 .replacingOccurrences(of: ":", with: "_")
-            let fileName = "browser-\(UUID().uuidString)-\(cleanBase).\(ext)"
-            let destination = FileLocations.uploads.appendingPathComponent(fileName)
+            var fileName = "\(cleanBase).\(ext)"
+            var destination = FileLocations.uploads.appendingPathComponent(fileName)
+            if FileManager.default.fileExists(atPath: destination.path) {
+                fileName = "\(cleanBase)-\(UUID().uuidString.prefix(8)).\(ext)"
+                destination = FileLocations.uploads.appendingPathComponent(fileName)
+            }
             destinations[ObjectIdentifier(download)] = destination
             completionHandler(destination)
         }
