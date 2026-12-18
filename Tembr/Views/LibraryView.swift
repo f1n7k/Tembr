@@ -260,6 +260,9 @@ struct PlaylistView: View {
                             .disabled(shown.isEmpty)
                             Button {
                                 store.shufflePlaylist(id)
+                                sort = .manual
+                                genre = nil
+                                player.shuffle = false
                                 if let updated = store.playlists.first(where: { $0.id == id }) {
                                     player.play(updated.tracks)
                                 }
