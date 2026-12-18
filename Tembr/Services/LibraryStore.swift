@@ -172,6 +172,19 @@ final class LibraryStore: ObservableObject {
         }
     }
 
+    /// Saves a user-selected cover for any track ID. Track.artworkLocation resolves this override globally.
+    func saveArtwork(for trackID: String, data: Data) -> Bool {
+        guard !trackID.isEmpty, !data.isEmpty else { return false }
+        let destination = FileLocations.downloadedArtwork(trackID)
+        do {
+            try data.write(to: destination, options: .atomic)
+            objectWillChange.send()
+            return true
+        } catch {
+            return false
+        }
+    }
+
     func deleteUploaded(_ t: Track) {
         uploaded.removeAll(where: { $0.id == t.id })
         liked.removeAll(where: { $0.id == t.id })
