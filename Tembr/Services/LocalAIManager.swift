@@ -62,7 +62,7 @@ final class LocalAIManager: ObservableObject {
             let model = LLMSession.DownloadModel.llama(
                 id: repo,
                 model: filename,
-                parameter: .init(context: 2048, temperature: 0.65, topK: 40, topP: 0.9)
+                parameter: .init(context: 1024, temperature: 0.65, topK: 40, topP: 0.9)
             )
             try await model.downloadModel { [weak self] value in
                 Task { @MainActor in self?.progress = Double(value) }
@@ -85,9 +85,9 @@ final class LocalAIManager: ObservableObject {
             guard let self else { return }
             if self.session == nil { await self.loadModel() }
             guard let session = self.session else { self.isGenerating = false; return }
-            let liked = library.liked.prefix(30).map { "\($0.artist) — \($0.title) [\($0.genre)]" }.joined(separator: "\n")
-            let artists = library.favoriteArtists.prefix(30).map(\.name).joined(separator: ", ")
-            let playlists = library.playlists.map { "\($0.name): \($0.tracks.count) треков" }.joined(separator: "; ")
+            let liked = library.liked.prefix(12).map { "\($0.artist) — \($0.title) [\($0.genre)]" }.joined(separator: "\n")
+            let artists = library.favoriteArtists.prefix(12).map(\.name).joined(separator: ", ")
+            let playlists = library.playlists.prefix(12).map { "\($0.name): \($0.tracks.count) треков" }.joined(separator: "; ")
             let system = """
             Ты — локальный музыкальный помощник приложения Тембр. Отвечай по-русски, дружелюбно и конкретно. Работай офлайн. Не выдумывай треки, исполнителей и факты. Если просишь что-то послушать, явно помечай, что это идея для поиска, а не проверенная доступная композиция. Используй только предоставленные сведения о вкусах пользователя и честно говори, когда данных недостаточно.
             Внутренние жанры Тембра: \(GenreMapper.all.joined(separator: ", ")). Не создавай новые категории.
@@ -95,16 +95,24 @@ final class LocalAIManager: ObservableObject {
             Избранные исполнители: \(artists.isEmpty ? "пока нет" : artists)
             Плейлисты: \(playlists.isEmpty ? "пока нет" : playlists)
             """
-            let recent = self.messages.dropLast().suffix(12).map { message in
-                "\(message.role == .user ? "Пользователь" : "Помощник"): \(message.text)"
+            let recent = self.messages.dropLast().suffix(6).map { message in
+                let compact = String(message.text.prefix(500))
+                return "\(message.role == .user ? "Пользователь" : "Помощник"): \(compact)"
             }.joined(separator: "\n")
-            session.messages = [.system(system), .user("История диалога:\n\(recent)\n\nОтветь на последнее сообщение пользователя.")]
+            session.messages = [.system(system), .user("Краткая история диалога:\n\(recent)")]
             do {
                 let answer = try await session.respond(to: question)
                 guard !Task.isCancelled else { return }
                 self.messages.append(AIChatMessage(role: .assistant, text: answer))
             } catch {
-                self.error = "Ошибка генерации: \(error.localizedDescription)"
+                let details = error.localizedDescription
+                if details.localizedCaseInsensitiveContains("Failed to create context") {
+                    self.session = nil
+                    self.isReady = false
+                    self.error = "Не удалось создать контекст модели на устройстве. Я уменьшил размер контекста; если ошибка повторится, перезапусти Tembr и выбери Qwen 1.5B."
+                } else {
+                    self.error = "Ошибка генерации: \(details)"
+                }
             }
             self.isGenerating = false
         }
