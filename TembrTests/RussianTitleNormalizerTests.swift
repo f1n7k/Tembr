@@ -12,7 +12,7 @@ final class RussianTitleNormalizerTests: XCTestCase {
     func testEnglishTitleAndApostropheStayEnglish() {
         XCTAssertEqual(
             RussianTitleNormalizer.normalize("don039t-play-bae"),
-            "don’t play bae"
+            "don’t play, bae"
         )
     }
 
@@ -21,7 +21,7 @@ final class RussianTitleNormalizerTests: XCTestCase {
             "molodojj-platon-feat-poshlaja-molli-a-amp-yanix-don039t-play-bae"
         )
         XCTAssertEqual(parsed?.artist, "Молодой Платон feat. Пошлая молли & Yanix")
-        XCTAssertEqual(parsed?.title, "don’t play bae")
+        XCTAssertEqual(parsed?.title, "don’t play, bae")
     }
 
     func testArtistAliasNormalizationPreservesStageNames() {
