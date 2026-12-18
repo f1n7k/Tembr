@@ -15,14 +15,15 @@ struct ResonanceWave: View {
             let rms = max(0, CGFloat(AudioFX.level))
             let peak = max(0, CGFloat(AudioFX.peak))
             let measured = min(1.0, pow(min(1.0, rms * 1.8 + peak * 0.22), 0.62) * 1.25)
-            let activeLevel = max(0.18, measured)
-            let l = live ? activeLevel : max(0.12, level * 0.42)
+            let activeLevel = measured
+            let l = live ? activeLevel : max(0.035, level * 0.42)
             ZStack {
                 WaveLines(time: t, level: l, colors: colors, lines: 18, lineWidth: 4)
                     .blur(radius: 10).opacity(0.72)
                 WaveLines(time: t, level: l, colors: colors, lines: 18, lineWidth: 1.45)
             }
         }
+        .animation(.easeInOut(duration: 0.52), value: live)
         .allowsHitTesting(false)
     }
 }
