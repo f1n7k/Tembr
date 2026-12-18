@@ -24,6 +24,13 @@ final class RussianTitleNormalizerTests: XCTestCase {
         XCTAssertEqual(parsed?.title, "don’t play bae")
     }
 
+    func testArtistAliasNormalizationPreservesStageNames() {
+        XCTAssertEqual(
+            RussianTitleNormalizer.normalizeArtistCredits("molodojj platon feat. poshlaja molli & Yanix"),
+            "Молодой Платон feat. Пошлая молли & Yanix"
+        )
+    }
+
     func testMixedLatinArtistNicknameIsNotForcedIntoCyrillic() {
         XCTAssertEqual(RussianTitleNormalizer.normalize("Yanix"), "Yanix")
     }
