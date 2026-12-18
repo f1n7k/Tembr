@@ -19,21 +19,27 @@ struct ResonanceWave: View {
             let l = live ? activeLevel : max(0.035, level * 0.42)
             ZStack {
                 WaveLines(time: t, level: l, colors: colors, lines: 18, lineWidth: 4)
+                    .animation(.easeInOut(duration: 0.52), value: live)
                     .blur(radius: 10).opacity(0.72)
                 WaveLines(time: t, level: l, colors: colors, lines: 18, lineWidth: 1.45)
+                    .animation(.easeInOut(duration: 0.52), value: live)
             }
         }
-        .animation(.easeInOut(duration: 0.52), value: live)
         .allowsHitTesting(false)
     }
 }
 
-private struct WaveLines: View {
+private struct WaveLines: View, Animatable {
     let time: Double
-    let level: CGFloat
+    var level: CGFloat
     let colors: [Color]
     let lines: Int
     let lineWidth: CGFloat
+
+    var animatableData: CGFloat {
+        get { level }
+        set { level = newValue }
+    }
 
     var body: some View {
         Canvas { ctx, size in
