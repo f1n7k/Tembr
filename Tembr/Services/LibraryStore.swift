@@ -152,6 +152,26 @@ final class LibraryStore: ObservableObject {
 
     func addUploaded(_ t: Track) { uploaded.insert(t, at: 0) }
 
+    func updateUploadedMetadata(trackID: String, title: String, artist: String, genre: String) {
+        let cleanTitle = title.trimmingCharacters(in: .whitespacesAndNewlines)
+        let cleanArtist = artist.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !cleanTitle.isEmpty, !cleanArtist.isEmpty else { return }
+        func updated(_ track: Track) -> Track {
+            var copy = track
+            copy.title = cleanTitle
+            copy.artist = cleanArtist
+            copy.genre = genre
+            return copy
+        }
+        uploaded = uploaded.map { $0.id == trackID ? updated($0) : $0 }
+        liked = liked.map { $0.id == trackID ? updated($0) : $0 }
+        for playlistIndex in playlists.indices {
+            playlists[playlistIndex].tracks = playlists[playlistIndex].tracks.map {
+                $0.id == trackID ? updated($0) : $0
+            }
+        }
+    }
+
     func deleteUploaded(_ t: Track) {
         uploaded.removeAll(where: { $0.id == t.id })
         liked.removeAll(where: { $0.id == t.id })
