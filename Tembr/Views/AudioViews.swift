@@ -194,7 +194,11 @@ struct EqualizerView: View {
         .background(t.background)
         .navigationTitle("Эквалайзер")
         .navigationBarTitleDisplayMode(.inline)
-        .onChange(of: gains) { _, value in AudioFX.gains = value }
+        .onChange(of: gains) { _, value in
+            AudioFX.gains = value
+            if !enabled { enabled = true }
+            AudioFX.isEnabled = true
+        }
         .alert("Сохранить пресет", isPresented: $showSave) {
             TextField("Название", text: $customName)
             Button("Сохранить") { savePreset() }
@@ -226,6 +230,7 @@ struct EqualizerView: View {
                             .position(points[i])
                     }
                 }
+                .animation(.easeInOut(duration: 0.24), value: gains)
                 .contentShape(Rectangle())
                 .gesture(DragGesture(minimumDistance: 0)
                     .onChanged { value in
@@ -274,7 +279,12 @@ struct EqualizerView: View {
         f >= 1000 ? String(format: "%.1f kHz", f / 1000) : "\(Int(f)) Hz"
     }
     private func apply(_ preset: EqualizerPreset) {
-        withAnimation(.easeInOut(duration: 0.22)) { gains = preset.gains }
+        withAnimation(.easeInOut(duration: 0.24)) {
+            gains = preset.gains
+            enabled = true
+        }
+        AudioFX.gains = preset.gains
+        AudioFX.isEnabled = true
     }
     private func savePreset() {
         let name = customName.trimmingCharacters(in: .whitespacesAndNewlines)
