@@ -122,6 +122,7 @@ struct LocalAIChatView: View {
             .padding(12)
             .background(t.background)
         }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(t.background)
         .navigationTitle("Чат с нейросетью")
         .navigationBarTitleDisplayMode(.inline)
