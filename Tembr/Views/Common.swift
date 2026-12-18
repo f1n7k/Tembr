@@ -84,6 +84,7 @@ struct TrackRow: View {
 
     @State var showPlaylists = false
     @State var showLyrics = false
+    @State private var metadataDraft: UploadDraft?
 
     var body: some View {
         let t = themes.current
@@ -138,6 +139,20 @@ struct TrackRow: View {
                         }
                     }
                 }
+                if track.localFileName != nil {
+                    Button {
+                        metadataDraft = UploadDraft(
+                            fileName: track.localFileName ?? "",
+                            title: track.title,
+                            artist: track.artist,
+                            genre: track.genre,
+                            duration: track.duration,
+                            artworkName: track.localArtworkName
+                        )
+                    } label: {
+                        Label("Изменить метаданные", systemImage: "pencil")
+                    }
+                }
                 Button { showPlaylists = true } label: {
                     Label("Добавить в плейлист", systemImage: "text.badge.plus")
                 }
@@ -160,6 +175,20 @@ struct TrackRow: View {
         }
         .sheet(isPresented: $showPlaylists) { AddToPlaylistSheet(track: track) }
         .sheet(isPresented: $showLyrics) { LyricsSheet(track: track) }
+        .sheet(item: $metadataDraft) { draft in
+            UploadEditSheet(
+                draft: draft,
+                onSave: { edited in
+                    store.updateUploadedMetadata(
+                        trackID: track.id,
+                        title: edited.title,
+                        artist: edited.artist,
+                        genre: edited.genre
+                    )
+                },
+                onCancel: {}
+            )
+        }
     }
 }
 
