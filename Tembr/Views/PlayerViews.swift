@@ -56,6 +56,16 @@ struct MiniPlayerView: View {
             .padding(.vertical, 8)
             .background(t.surface, in: Capsule())
             .overlay(Capsule().stroke(t.surfaceHigh, lineWidth: 1))
+            .overlay(alignment: .bottomLeading) {
+                GeometryReader { geometry in
+                    Capsule().fill(accent.opacity(0.95))
+                        .frame(width: geometry.size.width * min(max(player.currentTime / max(player.duration, 1), 0), 1), height: 2)
+                        .frame(maxHeight: .infinity, alignment: .bottomLeading)
+                }
+                .padding(.horizontal, 14)
+                .padding(.bottom, 1)
+                .allowsHitTesting(false)
+            }
             .matchedGeometryEffect(id: "tembr-mini-player", in: namespace)
             .contentShape(Capsule())
             .highPriorityGesture(DragGesture(minimumDistance: 24)

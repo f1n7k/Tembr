@@ -258,6 +258,24 @@ struct PlaylistView: View {
                             }
                             .buttonStyle(.plain)
                             .disabled(shown.isEmpty)
+                            Button {
+                                store.shufflePlaylist(id)
+                                sort = .manual
+                                genre = nil
+                                player.shuffle = false
+                                if let updated = store.playlists.first(where: { $0.id == id }) {
+                                    player.play(updated.tracks)
+                                }
+                            } label: {
+                                Label("Перемешать всё", systemImage: "shuffle")
+                                    .font(.system(size: 14, weight: .semibold))
+                                    .foregroundStyle(t.textPrimary)
+                                    .padding(.horizontal, 13)
+                                    .padding(.vertical, 12)
+                                    .background(t.surfaceHigh, in: Capsule())
+                            }
+                            .buttonStyle(.plain)
+                            .disabled(p.tracks.count < 2)
                             DownloadAllButton(tracks: p.tracks)
                             Menu {
                                 Picker("Сортировка", selection: $sort) {

@@ -13,8 +13,10 @@ enum LocalAudio {
         let asset = AVURLAsset(url: url)
         var meta = Meta(title: nil, artist: nil, duration: 0, artwork: nil)
         if let d = try? await asset.load(.duration).seconds, d.isFinite { meta.duration = d }
-        if let items = try? await asset.load(.commonMetadata) {
-            for item in items {
+        // Some containers expose cover art only in format-specific metadata (ID3/iTunes).
+        let formatMetadata = (try? await asset.load(.metadata)) ?? []
+        let commonMetadata = (try? await asset.load(.commonMetadata)) ?? []
+        for item in formatMetadata + commonMetadata {
                 guard let key = item.commonKey else { continue }
                 if key == .commonKeyTitle {
                     meta.title = try? await item.load(.stringValue)
@@ -23,7 +25,6 @@ enum LocalAudio {
                 } else if key == .commonKeyArtwork {
                     meta.artwork = try? await item.load(.dataValue)
                 }
-            }
         }
         return meta
     }
