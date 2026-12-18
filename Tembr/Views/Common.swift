@@ -1,5 +1,6 @@
 import SwiftUI
 import PhotosUI
+import UIKit
 
 struct ArtworkView: View {
     @EnvironmentObject var themes: ThemeManager
@@ -18,11 +19,15 @@ struct ArtworkView: View {
                         .font(.system(size: 20, weight: .semibold))
                         .foregroundStyle(Color.white.opacity(0.85))
                     if let url = url {
-                        AsyncImage(url: url) { phase in
-                            if let image = phase.image {
-                                image.resizable().scaledToFill()
-                            } else {
-                                Color.clear
+                        if url.isFileURL, let image = UIImage(contentsOfFile: url.path) {
+                            Image(uiImage: image).resizable().scaledToFill()
+                        } else {
+                            AsyncImage(url: url) { phase in
+                                if let image = phase.image {
+                                    image.resizable().scaledToFill()
+                                } else {
+                                    Color.clear
+                                }
                             }
                         }
                     }
