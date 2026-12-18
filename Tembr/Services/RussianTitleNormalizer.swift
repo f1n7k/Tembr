@@ -50,10 +50,10 @@ enum RussianTitleNormalizer {
 
     static func normalizeArtistCredits(_ raw: String) -> String {
         raw
-            .replacingOccurrences(of: #"(?i)\\bmolodojj\\s+platon\\b"#, with: "Молодой Платон", options: .regularExpression)
-            .replacingOccurrences(of: #"(?i)\\bmolodoy\\s+platon\\b"#, with: "Молодой Платон", options: .regularExpression)
-            .replacingOccurrences(of: #"(?i)\\bposhlaja\\s+molli\\b"#, with: "Пошлая молли", options: .regularExpression)
-            .replacingOccurrences(of: #"(?i)\\bposhlaya\\s+molli\\b"#, with: "Пошлая молли", options: .regularExpression)
+            .replacingOccurrences(of: #"(?i)\bmolodojj\s+platon\b"#, with: "Молодой Платон", options: .regularExpression)
+            .replacingOccurrences(of: #"(?i)\bmolodoy\s+platon\b"#, with: "Молодой Платон", options: .regularExpression)
+            .replacingOccurrences(of: #"(?i)\bposhlaja\s+molli\b"#, with: "Пошлая молли", options: .regularExpression)
+            .replacingOccurrences(of: #"(?i)\bposhlaya\s+molli\b"#, with: "Пошлая молли", options: .regularExpression)
     }
 
     static func normalize(_ raw: String) -> String {
