@@ -1,7 +1,7 @@
 import Foundation
 
-/// Консервативная нормализация русской транскрипции в названиях треков.
-/// Исполнителей намеренно не обрабатывает: сценические имена часто пишутся латиницей.
+/// Conservative normalization for Russian transliteration in track titles.
+/// Artist credits are parsed separately so Latin stage names remain intact.
 enum RussianTitleNormalizer {
     private static let knownWords: [String: String] = [
         "molodojj": "молодой",
@@ -10,15 +10,13 @@ enum RussianTitleNormalizer {
         "poshlaja": "пошлая",
         "poshlaya": "пошлая",
         "molli": "молли",
-        "molly": "молли",
-        "molli-a": "молли",
-        "poh": "пох"
+        "molly": "молли"
     ]
 
     private static let digraphs: [(String, String)] = [
         ("shch", "щ"), ("sch", "щ"), ("yo", "ё"), ("zh", "ж"),
         ("kh", "х"), ("ts", "ц"), ("ch", "ч"), ("sh", "ш"),
-        ("yu", "ю"), ("ya", "я"), ("jj", "й")
+        ("yu", "ю"), ("jj", "й")
     ]
 
     private static let letters: [Character: String] = [
@@ -65,7 +63,6 @@ enum RussianTitleNormalizer {
             .replacingOccurrences(of: "-", with: " ")
         let tokens = decoded.split(whereSeparator: { $0.isWhitespace }).map(String.init)
         return tokens.map(convertToken).joined(separator: " ")
-            .replacingOccurrences(of: "  ", with: " ")
             .replacingOccurrences(of: "don’t play bae", with: "don’t play, bae")
             .trimmingCharacters(in: .whitespacesAndNewlines)
     }
@@ -74,6 +71,10 @@ enum RussianTitleNormalizer {
         let lower = token.lowercased()
         if let known = knownWords[lower] { return preserveCase(known, source: token) }
         if protectedEnglish.contains(lower) { return token }
+
+        // Capitalized Latin tokens are treated as possible artist/stage names.
+        // "Yanix" contains "ya", which is not sufficient evidence for Cyrillic.
+        guard token == lower else { return token }
 
         let core = lower.trimmingCharacters(in: .punctuationCharacters)
         let hasCyrillicSignal = digraphs.contains { core.contains($0.0) }
