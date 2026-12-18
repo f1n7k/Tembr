@@ -235,7 +235,8 @@ struct SourceBrowserView: View {
             )
             let taggedArtist = metadata.artist?.trimmingCharacters(in: .whitespacesAndNewlines)
             let fallbackArtist = taggedArtist?.isEmpty == false
-                ? taggedArtist! : (parsedFilename?.artist ?? (submittedURL.host ?? ""))
+                ? RussianTitleNormalizer.normalizeArtistCredits(taggedArtist!)
+                : (parsedFilename?.artist ?? (submittedURL.host ?? ""))
             var artworkName: String?
             if let data = metadata.artwork,
                let image = UIImage(data: data),
