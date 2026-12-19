@@ -15,6 +15,9 @@ enum AudioFX {
     private static var meterLock = NSLock()
     private static var storedLevel: Float = 0
     private static var storedPeak: Float = 0
+    private static var storedBass: Float = 0
+    private static var storedMid: Float = 0
+    private static var storedVocal: Float = 0
 
     static var gains: [Double] {
         get { settingsLock.lock(); defer { settingsLock.unlock() }; return storedGains }
@@ -40,6 +43,29 @@ enum AudioFX {
     static var peak: Float {
         get { meterLock.lock(); defer { meterLock.unlock() }; return storedPeak }
         set { meterLock.lock(); storedPeak = max(0, min(newValue, 1)); meterLock.unlock() }
+    }
+
+    static var bassLevel: Float {
+        get { meterLock.lock(); defer { meterLock.unlock() }; return storedBass }
+        set { meterLock.lock(); storedBass = max(0, min(newValue, 1)); meterLock.unlock() }
+    }
+    static var midLevel: Float {
+        get { meterLock.lock(); defer { meterLock.unlock() }; return storedMid }
+        set { meterLock.lock(); storedMid = max(0, min(newValue, 1)); meterLock.unlock() }
+    }
+    static var vocalLevel: Float {
+        get { meterLock.lock(); defer { meterLock.unlock() }; return storedVocal }
+        set { meterLock.lock(); storedVocal = max(0, min(newValue, 1)); meterLock.unlock() }
+    }
+
+    static func resetMeters() {
+        meterLock.lock()
+        storedLevel = 0
+        storedPeak = 0
+        storedBass = 0
+        storedMid = 0
+        storedVocal = 0
+        meterLock.unlock()
     }
 
     static func attach(to item: AVPlayerItem) {
@@ -107,9 +133,11 @@ private final class TapContext {
     private var currentGains = Array(repeating: 0.0, count: 6)
     private var smoothedRMS: Float = 0
     private var smoothedPeak: Float = 0
+    private var bandState = Array(repeating: Float(0), count: 8 * 3 * 2)
+    private var smoothedBands = Array(repeating: Float(0), count: 3)
 
     func process(_ list: UnsafeMutableAudioBufferListPointer) {
-        guard isFloat else { AudioFX.level = 0; AudioFX.peak = 0; return }
+        guard isFloat else { AudioFX.resetMeters(); return }
         let targetGains = AudioFX.isEnabled ? AudioFX.gains : Array(repeating: 0.0, count: 6)
         for i in 0..<6 { currentGains[i] += (targetGains[i] - currentGains[i]) * 0.18 }
         let nyquist = rate / 2
@@ -117,6 +145,14 @@ private final class TapContext {
             BiquadCoefficients(frequency: min(frequency, nyquist * 0.92), sampleRate: rate,
                                gainDB: frequency < nyquist ? currentGains[i] : 0, q: 1.0)
         }
+        let ranges: [(Double, Double)] = [(25, 240), (500, 2_000), (2_000, 7_500)]
+        let bandCoefficients = ranges.map { lower, upper in
+            let center = min(sqrt(lower * upper), nyquist * 0.88)
+            let bandwidth = max(upper - lower, 1)
+            return BiquadBandpass(frequency: center, sampleRate: rate,
+                                  q: max(0.35, center / bandwidth))
+        }
+        var bandSquares = Array(repeating: Double(0), count: 3)
         var sumSquares: Double = 0
         var peak: Float = 0
         var sampleCount = 0
@@ -133,7 +169,17 @@ private final class TapContext {
                 let stateBase = channel * 12
                 var sampleIndex = ch
                 while sampleIndex < total {
-                    var x = data[sampleIndex]
+                    let original = data[sampleIndex]
+                    // Meter the source signal in parallel band-pass filters before EQ.
+                    for band in 0..<3 {
+                        let k = channel * 6 + band * 2
+                        let c = bandCoefficients[band]
+                        let y = c.b0 * original + bandState[k]
+                        bandState[k] = c.b1 * original - c.a1 * y + bandState[k + 1]
+                        bandState[k + 1] = c.b2 * original - c.a2 * y
+                        bandSquares[band] += Double(y * y)
+                    }
+                    var x = original
                     for band in 0..<6 {
                         let k = stateBase + band * 2
                         let z1 = state[k]
@@ -171,5 +217,35 @@ private final class TapContext {
         smoothedPeak += (peak - smoothedPeak) * peakFactor
         AudioFX.level = smoothedRMS
         AudioFX.peak = smoothedPeak
+        for band in 0..<3 {
+            let raw = Float(sqrt(bandSquares[band] / Double(sampleCount)))
+            let sensitivity: Float = [7.0, 9.0, 8.0][band]
+            let normalized = pow(min(1, raw * sensitivity), 0.72)
+            let factor: Float = normalized > smoothedBands[band] ? 0.48 : 0.13
+            smoothedBands[band] += (normalized - smoothedBands[band]) * factor
+        }
+        AudioFX.bassLevel = smoothedBands[0]
+        AudioFX.midLevel = smoothedBands[1]
+        AudioFX.vocalLevel = smoothedBands[2]
+    }
+}
+
+
+private struct BiquadBandpass {
+    let b0: Float
+    let b1: Float
+    let b2: Float
+    let a1: Float
+    let a2: Float
+
+    init(frequency: Double, sampleRate: Double, q: Double) {
+        let w = 2 * Double.pi * frequency / sampleRate
+        let alpha = sin(w) / (2 * q)
+        let a0 = 1 + alpha
+        b0 = Float(alpha / a0)
+        b1 = 0
+        b2 = Float(-alpha / a0)
+        a1 = Float((-2 * cos(w)) / a0)
+        a2 = Float((1 - alpha) / a0)
     }
 }
