@@ -40,31 +40,13 @@ jobs:
           swift --version
 
       - name: Build (unsigned)
-        run: |
-          xcodebuild -quiet \\
-            -project Tembr.xcodeproj \\
-            -scheme Tembr \\
-            -configuration Release \\
-            -sdk iphoneos \\
-            -destination 'generic/platform=iOS' \\
-            -derivedDataPath build \\
-            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \\
-            -skipMacroValidation \\
-            build
+        run: xcodebuild -quiet -project Tembr.xcodeproj -scheme Tembr -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath build CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" -skipMacroValidation build
 
       - name: Run unit tests
         run: |
           DEVICE_ID="$(xcrun simctl list devices available | awk -F '[()]' '/iPhone/ {print $2; exit}')"
           test -n "$DEVICE_ID"
-          xcodebuild -quiet \\
-            -project Tembr.xcodeproj \\
-            -scheme Tembr \\
-            -configuration Debug \\
-            -destination "platform=iOS Simulator,id=$DEVICE_ID" \\
-            -derivedDataPath build \\
-            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO \\
-            -skipMacroValidation \\
-            test
+          xcodebuild -quiet -project Tembr.xcodeproj -scheme Tembr -configuration Debug -destination "platform=iOS Simulator,id=$DEVICE_ID" -derivedDataPath build CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO -skipMacroValidation test
 
       - name: Package IPA
         run: |
