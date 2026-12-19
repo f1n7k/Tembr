@@ -223,7 +223,7 @@ struct PlayerView: View {
                         if !editing { player.seek(to: dragValue) }
                     }
                 )
-                .tint(t.accent)
+                .tint(accent)
                 HStack {
                     Text(timeString(dragging ? dragValue : player.currentTime))
                     Spacer()
@@ -256,7 +256,7 @@ struct PlayerView: View {
                 }
                 Button { player.toggle() } label: {
                     ZStack {
-                        Circle().fill(t.accent).frame(width: 76, height: 76)
+                        Circle().fill(accent).frame(width: 76, height: 76)
                         if player.isLoading {
                             ProgressView().tint(t.onAccent)
                         } else {
@@ -276,7 +276,7 @@ struct PlayerView: View {
                 Button { store.toggleLike(track) } label: {
                     Image(systemName: liked ? "heart.fill" : "heart")
                         .font(.system(size: 26))
-                        .foregroundStyle(liked ? t.accent : t.textSecondary)
+                        .foregroundStyle(liked ? accent : t.textSecondary)
                         .frame(width: 52, height: 52)
                 }
             }
@@ -301,7 +301,7 @@ struct PlayerView: View {
                 .foregroundStyle(active ? t.onAccent : t.textSecondary)
                 .frame(maxWidth: .infinity)
                 .frame(height: 48)
-                .background(active ? t.accent : t.surface, in: Capsule())
+                .background(active ? accent : t.surface, in: Capsule())
         }
         .buttonStyle(.plain)
     }
