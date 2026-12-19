@@ -8,6 +8,19 @@ on:
   workflow_dispatch:
 
 jobs:
+  source-archive:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Package source ZIP
+        run: zip -qr Tembr-source.zip . -x ".git/*" "build/*" "Payload/*" "*.ipa" "*.zip"
+      - name: Upload source ZIP
+        uses: actions/upload-artifact@v4
+        with:
+          name: Tembr-source
+          path: Tembr-source.zip
+          retention-days: 30
+
   build:
     runs-on: macos-26
     steps:
@@ -28,29 +41,29 @@ jobs:
 
       - name: Build (unsigned)
         run: |
-          xcodebuild -quiet \
-            -project Tembr.xcodeproj \
-            -scheme Tembr \
-            -configuration Release \
-            -sdk iphoneos \
-            -destination 'generic/platform=iOS' \
-            -derivedDataPath build \
-            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
-            -skipMacroValidation \
+          xcodebuild -quiet \\
+            -project Tembr.xcodeproj \\
+            -scheme Tembr \\
+            -configuration Release \\
+            -sdk iphoneos \\
+            -destination 'generic/platform=iOS' \\
+            -derivedDataPath build \\
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \\
+            -skipMacroValidation \\
             build
 
       - name: Run unit tests
         run: |
           DEVICE_ID="$(xcrun simctl list devices available | awk -F '[()]' '/iPhone/ {print $2; exit}')"
           test -n "$DEVICE_ID"
-          xcodebuild -quiet \
-            -project Tembr.xcodeproj \
-            -scheme Tembr \
-            -configuration Debug \
-            -destination "platform=iOS Simulator,id=$DEVICE_ID" \
-            -derivedDataPath build \
-            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO \
-            -skipMacroValidation \
+          xcodebuild -quiet \\
+            -project Tembr.xcodeproj \\
+            -scheme Tembr \\
+            -configuration Debug \\
+            -destination "platform=iOS Simulator,id=$DEVICE_ID" \\
+            -derivedDataPath build \\
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO \\
+            -skipMacroValidation \\
             test
 
       - name: Package IPA
