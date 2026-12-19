@@ -40,16 +40,18 @@ struct RootView: View {
     var body: some View {
         let t = themes.current
         VStack(spacing: 0) {
-            ZStack {
-                ForEach(AppTab.allCases) { item in
-                    screen(for: item)
-                        .frame(maxWidth: .infinity, maxHeight: .infinity)
-                        .opacity(tab == item ? 1 : 0)
-                        .allowsHitTesting(tab == item)
+            GeometryReader { geometry in
+                ZStack(alignment: .leading) {
+                    ForEach(AppTab.allCases) { item in
+                        screen(for: item)
+                            .frame(width: geometry.size.width, height: geometry.size.height)
+                            .offset(x: CGFloat(item.rawValue - tab.rawValue) * geometry.size.width)
+                            .allowsHitTesting(tab == item)
+                    }
                 }
+                .frame(width: geometry.size.width, height: geometry.size.height, alignment: .leading)
+                .clipped()
             }
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .clipped()
             .contentShape(Rectangle())
             .simultaneousGesture(DragGesture(minimumDistance: 35)
                 .onEnded { value in

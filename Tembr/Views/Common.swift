@@ -1,4 +1,6 @@
 import SwiftUI
+import PhotosUI
+import UIKit
 
 struct ArtworkView: View {
     @EnvironmentObject var themes: ThemeManager
@@ -17,11 +19,15 @@ struct ArtworkView: View {
                         .font(.system(size: 20, weight: .semibold))
                         .foregroundStyle(Color.white.opacity(0.85))
                     if let url = url {
-                        AsyncImage(url: url) { phase in
-                            if let image = phase.image {
-                                image.resizable().scaledToFill()
-                            } else {
-                                Color.clear
+                        if url.isFileURL, let image = UIImage(contentsOfFile: url.path) {
+                            Image(uiImage: image).resizable().scaledToFill()
+                        } else {
+                            AsyncImage(url: url) { phase in
+                                if let image = phase.image {
+                                    image.resizable().scaledToFill()
+                                } else {
+                                    Color.clear
+                                }
                             }
                         }
                     }
@@ -85,6 +91,8 @@ struct TrackRow: View {
     @State var showPlaylists = false
     @State var showLyrics = false
     @State private var metadataDraft: UploadDraft?
+    @State private var artworkPicker: PhotosPickerItem?
+    @State private var showArtworkPicker = false
 
     var body: some View {
         let t = themes.current
@@ -99,7 +107,7 @@ struct TrackRow: View {
                     ArtworkView(url: track.artworkLocation, corner: 8)
                         .frame(width: 50, height: 50)
                     VStack(alignment: .leading, spacing: 3) {
-                        Text(showSource ? "\(track.title) (\(track.source.title))" : track.title)
+                        Text(showSource && track.source != .local ? "\(track.title) (\(track.source.title))" : track.title)
                             .font(.system(size: 16, weight: .semibold))
                             .foregroundStyle(isCurrent ? t.accent : t.textPrimary)
                             .lineLimit(1)
@@ -139,6 +147,11 @@ struct TrackRow: View {
                         }
                     }
                 }
+                Button {
+                    showArtworkPicker = true
+                } label: {
+                    Label("Изменить обложку", systemImage: "photo")
+                }
                 if track.localFileName != nil {
                     Button {
                         metadataDraft = UploadDraft(
@@ -171,6 +184,16 @@ struct TrackRow: View {
                     .foregroundStyle(t.textSecondary)
                     .frame(width: 36, height: 40)
                     .contentShape(Rectangle())
+            }
+        }
+        .photosPicker(isPresented: $showArtworkPicker, selection: $artworkPicker, matching: .images)
+        .onChange(of: artworkPicker) { _, item in
+            guard let item else { return }
+            Task {
+                if let data = try? await item.loadTransferable(type: Data.self) {
+                    _ = store.saveArtwork(for: track.id, data: data)
+                }
+                artworkPicker = nil
             }
         }
         .sheet(isPresented: $showPlaylists) { AddToPlaylistSheet(track: track) }

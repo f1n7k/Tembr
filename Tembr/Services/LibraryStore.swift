@@ -125,6 +125,12 @@ final class LibraryStore: ObservableObject {
         playlists[i].tracks.move(fromOffsets: from, toOffset: to)
     }
 
+    /// Permanently randomizes the stored playlist order, not just the playback queue.
+    func shufflePlaylist(_ id: UUID) {
+        guard let i = playlists.firstIndex(where: { $0.id == id }), playlists[i].tracks.count > 1 else { return }
+        playlists[i].tracks.shuffle()
+    }
+
     // MARK: Авторы
 
     func isFavorite(_ a: Artist) -> Bool { favoriteArtists.contains(where: { $0.id == a.id }) }
@@ -169,6 +175,19 @@ final class LibraryStore: ObservableObject {
             playlists[playlistIndex].tracks = playlists[playlistIndex].tracks.map {
                 $0.id == trackID ? updated($0) : $0
             }
+        }
+    }
+
+    /// Saves a user-selected cover for any track ID. Track.artworkLocation resolves this override globally.
+    func saveArtwork(for trackID: String, data: Data) -> Bool {
+        guard !trackID.isEmpty, !data.isEmpty else { return false }
+        let destination = FileLocations.downloadedArtwork(trackID)
+        do {
+            try data.write(to: destination, options: .atomic)
+            objectWillChange.send()
+            return true
+        } catch {
+            return false
         }
     }
 

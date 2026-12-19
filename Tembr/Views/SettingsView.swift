@@ -14,6 +14,10 @@ struct SettingsView: View {
     @AppStorage("apikey.soundcloud") private var soundcloudKey = ""
 
     private let columns = Array(repeating: GridItem(.flexible(), spacing: 12), count: 4)
+    private var displayedVersion: String {
+        let version = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.7"
+        return "Beta (version)"
+    }
 
     var body: some View {
         let t = themes.current
@@ -85,7 +89,8 @@ struct SettingsView: View {
                 HStack {
                     Text("Версия").foregroundStyle(t.textPrimary)
                     Spacer()
-                    Text("0.4").foregroundStyle(t.textSecondary)
+                    Text(displayedVersion).foregroundStyle(t.textSecondary)
+                        .monospacedDigit()
                 }
             } header: {
                 Text("О приложении").foregroundStyle(t.textSecondary)

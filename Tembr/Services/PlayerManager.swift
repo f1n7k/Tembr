@@ -122,7 +122,7 @@ final class PlayerManager: ObservableObject {
     func pause() {
         finishFade()
         player.pause()
-        AudioFX.level = 0
+        AudioFX.resetMeters()
         isPlaying = false
         updateNowPlaying()
     }
@@ -177,6 +177,7 @@ final class PlayerManager: ObservableObject {
         isLoading = false
         currentTime = 0
         duration = 0
+        AudioFX.resetMeters()
         updateNowPlaying()
     }
 
@@ -261,8 +262,6 @@ final class PlayerManager: ObservableObject {
         ) { [weak self] _ in
             self?.trackEnded()
         }
-        AudioFX.level = 0
-        AudioFX.peak = 0
         AudioFX.attach(to: item)
         player.replaceCurrentItem(with: item)
         if outgoing != nil { ramp() }
@@ -331,9 +330,14 @@ final class PlayerManager: ObservableObject {
     private func loadArtwork(_ track: Track) {
         guard let url = track.artworkLocation else { return }
         Task { @MainActor [weak self] in
-            guard let response = try? await URLSession.shared.data(from: url),
-                  let img = UIImage(data: response.0) else { return }
-            guard let self = self, self.current?.id == track.id else { return }
+            let data: Data?
+            if url.isFileURL {
+                data = try? Data(contentsOf: url)
+            } else {
+                data = try? await URLSession.shared.data(from: url).0
+            }
+            guard let data, let img = UIImage(data: data),
+                  let self = self, self.current?.id == track.id else { return }
             self.artworkImage = img
             self.updateNowPlaying()
         }

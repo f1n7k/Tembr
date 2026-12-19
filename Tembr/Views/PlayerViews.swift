@@ -56,6 +56,16 @@ struct MiniPlayerView: View {
             .padding(.vertical, 8)
             .background(t.surface, in: Capsule())
             .overlay(Capsule().stroke(t.surfaceHigh, lineWidth: 1))
+            .overlay(alignment: .bottomLeading) {
+                GeometryReader { geometry in
+                    Capsule().fill(accent.opacity(0.95))
+                        .frame(width: geometry.size.width * min(max(player.currentTime / max(player.duration, 1), 0), 1), height: 2)
+                        .frame(maxHeight: .infinity, alignment: .bottomLeading)
+                }
+                .padding(.horizontal, 14)
+                .padding(.bottom, 1)
+                .allowsHitTesting(false)
+            }
             .matchedGeometryEffect(id: "tembr-mini-player", in: namespace)
             .contentShape(Capsule())
             .highPriorityGesture(DragGesture(minimumDistance: 24)
@@ -98,9 +108,17 @@ struct PlayerView: View {
 
     var body: some View {
         let t = themes.current
+        let accent = themes.dynamicAccent ?? t.accent
+        let accent2 = themes.dynamicAccent2 ?? t.accent2
         ZStack {
             t.background.ignoresSafeArea()
-            ResonanceWave(colors: [t.accent2, t.accent],
+            RadialGradient(colors: [accent.opacity(0.24), accent2.opacity(0.10), .clear],
+                           center: .top, startRadius: 24, endRadius: 560)
+                .ignoresSafeArea()
+            RadialGradient(colors: [accent2.opacity(0.12), .clear],
+                           center: .bottom, startRadius: 12, endRadius: 360)
+                .ignoresSafeArea()
+            ResonanceWave(colors: [accent2, accent],
                           level: player.isPlaying ? 0.85 : 0.25,
                           isActive: true,
                           live: player.isPlaying)
@@ -110,10 +128,14 @@ struct PlayerView: View {
                 .ignoresSafeArea()
 
             if let track = player.current {
-                content(track, t)
+                content(track, t, accent: accent)
             } else {
                 Text("Ничего не играет").foregroundStyle(t.textSecondary)
             }
+        }
+        .onAppear { themes.updateFromArtwork(player.current?.artworkLocation) }
+        .onChange(of: player.current?.id) { _, _ in
+            themes.updateFromArtwork(player.current?.artworkLocation)
         }
         .sheet(isPresented: $showQueue) { QueueSheet() }
         .sheet(isPresented: $showLyrics) {
@@ -125,7 +147,7 @@ struct PlayerView: View {
     }
 
     @ViewBuilder
-    private func content(_ track: Track, _ t: AppTheme) -> some View {
+    private func content(_ track: Track, _ t: AppTheme, accent: Color) -> some View {
         let liked = store.isLiked(track)
         let maxTime = max(player.duration, 1)
         VStack(spacing: 18) {
@@ -151,7 +173,7 @@ struct PlayerView: View {
 
             ArtworkView(url: track.artworkLocation, corner: 22)
                 .aspectRatio(1, contentMode: .fit)
-                .shadow(color: t.accent.opacity(0.25), radius: 24, y: 10)
+                .shadow(color: accent.opacity(0.25), radius: 24, y: 10)
 
             HStack(spacing: 12) {
                 VStack(alignment: .leading, spacing: 4) {
@@ -201,7 +223,7 @@ struct PlayerView: View {
                         if !editing { player.seek(to: dragValue) }
                     }
                 )
-                .tint(t.accent)
+                .tint(accent)
                 HStack {
                     Text(timeString(dragging ? dragValue : player.currentTime))
                     Spacer()
@@ -234,7 +256,7 @@ struct PlayerView: View {
                 }
                 Button { player.toggle() } label: {
                     ZStack {
-                        Circle().fill(t.accent).frame(width: 76, height: 76)
+                        Circle().fill(accent).frame(width: 76, height: 76)
                         if player.isLoading {
                             ProgressView().tint(t.onAccent)
                         } else {
@@ -254,16 +276,16 @@ struct PlayerView: View {
                 Button { store.toggleLike(track) } label: {
                     Image(systemName: liked ? "heart.fill" : "heart")
                         .font(.system(size: 26))
-                        .foregroundStyle(liked ? t.accent : t.textSecondary)
+                        .foregroundStyle(liked ? accent : t.textSecondary)
                         .frame(width: 52, height: 52)
                 }
             }
 
             HStack(spacing: 12) {
                 pill(icon: player.repeatMode == .one ? "repeat.1" : "repeat",
-                     active: player.repeatMode != .off, t: t) { player.cycleRepeat() }
-                pill(icon: "text.quote", active: false, t: t) { showLyrics = true }
-                pill(icon: "shuffle", active: player.shuffle, t: t) { player.shuffle.toggle() }
+                     active: player.repeatMode != .off, t: t, accent: accent) { player.cycleRepeat() }
+                pill(icon: "text.quote", active: false, t: t, accent: accent) { showLyrics = true }
+                pill(icon: "shuffle", active: player.shuffle, t: t, accent: accent) { player.shuffle.toggle() }
             }
             Spacer(minLength: 0)
         }
@@ -272,14 +294,14 @@ struct PlayerView: View {
         .padding(.bottom, 12)
     }
 
-    private func pill(icon: String, active: Bool, t: AppTheme, action: @escaping () -> Void) -> some View {
+    private func pill(icon: String, active: Bool, t: AppTheme, accent: Color, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Image(systemName: icon)
                 .font(.system(size: 18, weight: .semibold))
                 .foregroundStyle(active ? t.onAccent : t.textSecondary)
                 .frame(maxWidth: .infinity)
                 .frame(height: 48)
-                .background(active ? t.accent : t.surface, in: Capsule())
+                .background(active ? accent : t.surface, in: Capsule())
         }
         .buttonStyle(.plain)
     }

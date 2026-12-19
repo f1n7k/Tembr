@@ -9,8 +9,8 @@ settings:
   base:
     SWIFT_VERSION: "5.0"
     OTHER_SWIFT_FLAGS: "$(inherited) -cxx-interoperability-mode=default"
-    MARKETING_VERSION: "0.1.0"
-    CURRENT_PROJECT_VERSION: "1"
+    MARKETING_VERSION: "1.7"
+    CURRENT_PROJECT_VERSION: "2"
 packages:
   LocalLLMClient:
     url: https://github.com/tattn/LocalLLMClient.git
