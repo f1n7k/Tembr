@@ -146,7 +146,9 @@ private final class TapContext {
                                gainDB: frequency < nyquist ? currentGains[i] : 0, q: 1.0)
         }
         let ranges: [(Double, Double)] = [(25, 240), (500, 2_000), (2_000, 7_500)]
-        let bandCoefficients = ranges.map { lower, upper in
+        let bandCoefficients = ranges.map { range in
+            let lower = range.0
+            let upper = range.1
             let center = min(sqrt(lower * upper), nyquist * 0.88)
             let bandwidth = max(upper - lower, 1)
             return BiquadBandpass(frequency: center, sampleRate: rate,
@@ -220,7 +222,7 @@ private final class TapContext {
         for band in 0..<3 {
             let raw = Float(sqrt(bandSquares[band] / Double(sampleCount)))
             let sensitivity: Float = [7.0, 9.0, 8.0][band]
-            let normalized = pow(min(1, raw * sensitivity), 0.72)
+            let normalized = Float(pow(Double(min(1, raw * sensitivity)), 0.72))
             let factor: Float = normalized > smoothedBands[band] ? 0.48 : 0.13
             smoothedBands[band] += (normalized - smoothedBands[band]) * factor
         }
